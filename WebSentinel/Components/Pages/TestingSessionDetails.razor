@@ -1,0 +1,206 @@
+@page "/testing-sessions/{Id:int}"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Session Results</PageTitle>
+
+@{
+    var tr = State.VisibleTestRuns.FirstOrDefault(r => r.TestRunId == Id);
+    var results = State.VisibleTestResults.Where(r => r.TestRunId == Id).ToList();
+}
+
+@if (tr == null)
+{
+    <div class="ws-card" style="padding:2rem; text-align:center;">
+        <h3>Testing Session Not Found</h3>
+        <a href="testing-sessions" class="ws-btn ws-btn-primary">Return to Testing Sessions</a>
+    </div>
+}
+else
+{
+    <!-- Breadcrumb & Header -->
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                <a href="testing-sessions" style="color:var(--ws-accent); text-decoration:none; font-size:0.8rem;">← Back to Sessions</a>
+                <span style="color:var(--ws-text-muted);">·</span>
+                <span class="ws-badge active">@tr.ExecutionStatus</span>
+            </div>
+            <h1 style="font-size:1.5rem; font-weight:700; color:var(--ws-text-primary);">@tr.TestRunName</h1>
+            <div style="font-size:0.85rem; color:var(--ws-text-secondary);">
+                Target: <strong>@tr.ApplicationName</strong> · Executed by: <strong>@tr.ExecutedByName</strong> · @tr.StartTime.ToString("MMM dd, yyyy HH:mm")
+            </div>
+        </div>
+
+        <div style="display:flex; gap:0.5rem;">
+            <a href="reports" class="ws-btn ws-btn-outline">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                Generate Report
+            </a>
+            @if (State.CanManageTesting)
+            {
+                <a href="testing-sessions/new" class="ws-btn ws-btn-primary">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Rerun Session
+                </a>
+            }
+        </div>
+    </div>
+
+    <!-- Stat Summary Bar -->
+    <div class="ws-stat-grid" style="grid-template-columns:repeat(4, 1fr); margin-bottom:1.5rem;">
+        <div class="ws-stat-card">
+            <div class="ws-stat-label">Total Test Cases</div>
+            <div class="ws-stat-value">@tr.TotalTestCases</div>
+            <div class="ws-stat-meta">Simulated run — no real requests sent</div>
+        </div>
+
+        <div class="ws-stat-card resolved">
+            <div class="ws-stat-label">Passed Tests</div>
+            <div class="ws-stat-value" style="color:var(--ws-resolved);">@tr.PassedTests</div>
+            <div class="ws-stat-meta positive">Access policy enforced</div>
+        </div>
+
+        <div class="ws-stat-card critical">
+            <div class="ws-stat-label">Failed Tests (Potential Findings)</div>
+            <div class="ws-stat-value" style="color:var(--ws-critical);">@tr.FailedTests</div>
+            <div class="ws-stat-meta alert">Unconfirmed — verify in Vulnerabilities</div>
+        </div>
+
+        <div class="ws-stat-card">
+            <div class="ws-stat-label">Execution Status</div>
+            <div class="ws-stat-value" style="font-size:1.35rem; color:var(--ws-accent);">@tr.ExecutionStatus</div>
+            <div class="ws-stat-meta">Completed in @((tr.EndTime - tr.StartTime)?.TotalSeconds.ToString("0") ?? "—")s</div>
+        </div>
+    </div>
+
+    <!-- Results Table with expandable HTTP Inspector -->
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">Test Results & Verification Logs (@results.Count results)</div>
+                <div style="font-size:0.75rem; color:var(--ws-text-muted); margin-top:0.2rem;">Pass = response matched the expectation. Fail = potential finding created; it starts as Unconfirmed.</div>
+            </div>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Test Case</th>
+                        <th>Target Endpoint</th>
+                        <th>Expected</th>
+                        <th>Actual Result</th>
+                        <th>HTTP Status</th>
+                        <th>Latency</th>
+                        <th>Outcome</th>
+                        <th>Evidence</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var res in results)
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-weight:600; font-size:0.85rem;">@res.TestCaseName</div>
+                                <div style="font-size:0.72rem; color:var(--ws-text-secondary);">Account: @res.TestAccountName</div>
+                            </td>
+                            <td>
+                                <div style="display:flex; align-items:center; gap:0.4rem;">
+                                    <span class="ws-method @res.HTTPMethod.ToLowerInvariant()">@res.HTTPMethod</span>
+                                    <code style="font-family:monospace; font-size:0.75rem;">@res.TargetURL</code>
+                                </div>
+                            </td>
+                            <td>
+                                <span class="ws-badge pending">@res.ExpectedResult</span>
+                            </td>
+                            <td>
+                                <span class="ws-badge @(res.ActualResult == "Allowed" ? "critical" : "resolved")">@res.ActualResult</span>
+                            </td>
+                            <td>
+                                <code style="font-family:monospace; font-weight:700; color:@(res.HTTPStatusCode == 200 && res.ExpectedResult == "Denied" ? "var(--ws-critical)" : "var(--ws-text-primary)");">
+                                    @res.HTTPStatusCode
+                                </code>
+                            </td>
+                            <td style="font-size:0.75rem; color:var(--ws-text-muted); font-family:monospace;">
+                                @(res.DurationMs ?? 250)ms
+                            </td>
+                            <td>
+                                <span class="ws-badge @(res.TestOutcome == "Pass" ? "resolved" : "critical")">
+                                    @res.TestOutcome
+                                </span>
+                            </td>
+                            <td class="actions">
+                                <button class="ws-btn ws-btn-outline ws-btn-sm" @onclick="() => selectedResultForInspection = res">
+                                    Inspect HTTP
+                                </button>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+<!-- HTTP Inspection Modal -->
+@if (selectedResultForInspection != null)
+{
+    <div class="ws-modal-backdrop" @onclick="() => selectedResultForInspection = null">
+        <div class="ws-modal lg" @onclick:stopPropagation>
+            <div class="ws-modal-header">
+                <div style="font-weight:700; font-size:1rem;">Example HTTP Request & Response (simulated)</div>
+                <button class="ws-icon-btn" @onclick="() => selectedResultForInspection = null">✕</button>
+            </div>
+            <div class="ws-modal-body">
+                <div style="margin-bottom:1rem;">
+                    <div style="font-weight:600; font-size:0.9rem;">@selectedResultForInspection.TestCaseName</div>
+                    <div style="font-size:0.75rem; color:var(--ws-text-secondary);">Executed: @selectedResultForInspection.ExecutedAt.ToString("yyyy-MM-dd HH:mm:ss") · Outcome: <strong style="color:@(selectedResultForInspection.TestOutcome == "Pass" ? "var(--ws-resolved)" : "var(--ws-critical)");">@selectedResultForInspection.TestOutcome</strong></div>
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Example HTTP Request</label>
+                    <div class="ws-code-block">@selectedResultForInspection.RequestSnapshot</div>
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Example HTTP Response (Status: @selectedResultForInspection.HTTPStatusCode)</label>
+                    <div class="ws-code-block">@selectedResultForInspection.ResponseDetails</div>
+                </div>
+
+                @if (!string.IsNullOrEmpty(selectedResultForInspection.Notes))
+                {
+                    <div style="padding:0.75rem; background:rgba(239,68,68,0.08); border-left:3px solid var(--ws-critical); border-radius:4px; font-size:0.8rem;">
+                        <strong>Auditor Note:</strong> @selectedResultForInspection.Notes
+                    </div>
+                }
+            </div>
+            <div class="ws-modal-footer">
+                @if (selectedResultForInspection.TestOutcome == "Fail")
+                {
+                    <a href="vulnerabilities" class="ws-btn ws-btn-danger" style="margin-right:auto;">
+                        Review in Vulnerability Management →
+                    </a>
+                }
+                <button class="ws-btn ws-btn-outline" @onclick="() => selectedResultForInspection = null">Close</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    private TestResult? selectedResultForInspection;
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

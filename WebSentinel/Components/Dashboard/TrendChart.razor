@@ -1,0 +1,79 @@
+@using System.Globalization
+@using System.Net
+
+<div class="ws-chart-trend" role="img" aria-label="@ChartLabel">
+    <svg viewBox="0 0 600 180">
+        @for (var i = 0; i <= 4; i++)
+        {
+            var y = Top + i * PlotHeight / 4.0;
+            var value = MaxValue * (1 - i / 4.0);
+            <line x1="@Left" y1="@y.ToString("0.##", CultureInfo.InvariantCulture)" x2="@(600 - Right)" y2="@y.ToString("0.##", CultureInfo.InvariantCulture)" class="ws-chart-grid-line" />
+            @AxisLabel(4, y + 4, value.ToString("0", CultureInfo.InvariantCulture))
+        }
+
+        @foreach (var series in SafeSeries)
+        {
+            <polyline points="@GetPoints(series)" fill="none" stroke="@series.Color" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round">
+                <title>@series.Name</title>
+            </polyline>
+        }
+
+        @if (PointCount > 0)
+        {
+            var middleIndex = (PointCount - 1) / 2;
+            @AxisLabel(Left, 176, DateLabel(0))
+            @AxisLabel(GetX(middleIndex), 176, DateLabel(middleIndex), "middle")
+            @AxisLabel(600 - Right, 176, DateLabel(PointCount - 1), "end")
+        }
+    </svg>
+    <div class="ws-chart-legend ws-chart-legend-horizontal">
+        @foreach (var series in SafeSeries)
+        {
+            <div class="ws-chart-legend-item">
+                <span class="ws-chart-legend-line" style="background:@series.Color;"></span>
+                <span class="ws-chart-legend-label">@series.Name</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<TrendSeries> Series { get; set; } = [];
+
+    private const double Left = 28;
+    private const double Right = 10;
+    private const double Top = 12;
+    private const double Bottom = 26;
+    private double PlotWidth => 600 - Left - Right;
+    private double PlotHeight => 180 - Top - Bottom;
+    private IReadOnlyList<TrendSeries> SafeSeries => Series ?? [];
+    private int PointCount => SafeSeries.FirstOrDefault()?.Points.Count ?? 0;
+    private int MaxValue => Math.Max(1, SafeSeries.SelectMany(s => s.Points).Select(p => p.Value).DefaultIfEmpty(0).Max());
+    private string ChartLabel => string.Join(", ", SafeSeries.Select(s => s.Name));
+
+    private double GetX(int index)
+        => Left + (PointCount <= 1 ? 0 : index * PlotWidth / (PointCount - 1));
+
+    private double GetY(int value)
+        => Top + (1 - value * 1.0 / MaxValue) * PlotHeight;
+
+    private string GetPoints(TrendSeries series)
+        => string.Join(" ", series.Points.Select((point, index) =>
+            $"{GetX(index).ToString("0.##", CultureInfo.InvariantCulture)},{GetY(point.Value).ToString("0.##", CultureInfo.InvariantCulture)}"));
+
+    private string DateLabel(int index)
+    {
+        var points = SafeSeries.FirstOrDefault()?.Points;
+        if (points == null || index < 0 || index >= points.Count) return "";
+        return points[index].Date.ToString("MMM dd");
+    }
+
+    private static MarkupString AxisLabel(double x, double y, string value, string? anchor = null)
+    {
+        var anchorAttribute = string.IsNullOrWhiteSpace(anchor) ? "" : $" text-anchor=\"{anchor}\"";
+        return new MarkupString($"<text x=\"{Format(x)}\" y=\"{Format(y)}\" class=\"ws-chart-axis-label\"{anchorAttribute}>{WebUtility.HtmlEncode(value)}</text>");
+    }
+
+    private static string Format(double value)
+        => value.ToString("0.##", CultureInfo.InvariantCulture);
+}

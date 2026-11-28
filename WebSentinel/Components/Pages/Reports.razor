@@ -1,0 +1,314 @@
+@page "/reports"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>WebSentinel — Vulnerability Reports</PageTitle>
+
+<!-- Top Toolbar (Hidden on print) -->
+<div class="ws-report-toolbar no-print" style="margin-bottom:1.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <h1 style="font-size:1.4rem; font-weight:700; color:#FFFFFF; margin-bottom:0.25rem;">Vulnerability Assessment Reports</h1>
+        </div>
+
+        <!-- Action Buttons: Icon Only -->
+        <div style="display:flex; gap:0.6rem; align-items:center;">
+            <button class="ws-btn ws-btn-primary ws-icon-action-btn"
+                    @onclick="PrintReport"
+                    title="Print Assessment Report"
+                    aria-label="Print Report">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                    <polyline points="6 9 6 2 18 2 18 9"/>
+                    <path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/>
+                    <rect width="12" height="8" x="6" y="14"/>
+                </svg>
+            </button>
+            <button class="ws-btn ws-btn-primary ws-icon-action-btn"
+                    @onclick="DownloadPDF"
+                    disabled="@isExportingPdf"
+                    title="Download Assessment Report as PDF"
+                    aria-label="Download PDF">
+                @if (isExportingPdf)
+                {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-dasharray="31.4" stroke-dashoffset="10"/></svg>
+                }
+                else
+                {
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                        <polyline points="7 10 12 15 17 10"/>
+                        <line x1="12" y1="15" x2="12" y2="3"/>
+                    </svg>
+                }
+            </button>
+        </div>
+    </div>
+
+    <!-- Parameter Filter Form -->
+    <div class="ws-card" style="padding:1rem;">
+        <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap:1rem; align-items:flex-end;">
+            <div>
+                <label class="ws-label">Target Application</label>
+                <select class="ws-select" @bind="selectedAppId">
+                    <option value="0">All Registered Applications</option>
+                    @foreach (var app in State.VisibleTargetApplications)
+                    {
+                        <option value="@app.ApplicationId">@app.ApplicationName</option>
+                    }
+                </select>
+            </div>
+            <div>
+                <label class="ws-label">Minimum Severity</label>
+                <select class="ws-select" @bind="filterSeverity">
+                    <option value="">All Risk Tiers</option>
+                    <option value="Critical">Critical Only</option>
+                    <option value="High">High and Above</option>
+                    <option value="Medium">Medium and Above</option>
+                </select>
+            </div>
+            <div>
+                <label class="ws-label">Validation Status</label>
+                <select class="ws-select" @bind="filterValidation">
+                    <option value="">All Validation States</option>
+                    <option value="Confirmed">Confirmed Only</option>
+                    <option value="Unconfirmed">Unconfirmed</option>
+                </select>
+            </div>
+            <div>
+                <button class="ws-btn ws-btn-dark" style="width:100%; font-weight:600;" @onclick="() => StateHasChanged()">
+                    Generate Report Preview
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- FORMAL PRINTABLE REPORT DOCUMENT (PAPER DOSSIER THEME) -->
+<div class="ws-report-paper" id="ws-report-paper-content">
+    <!-- Formal Government Document Header -->
+    <div class="ws-report-paper-header">
+        <div style="display:flex; align-items:center; gap:1.15rem;">
+            <img src="images/WebSentinelLogo.png" alt="WebSentinel Seal" class="ws-report-paper-logo" />
+            <div>
+                <div class="ws-report-badge-republic">
+                    WebSentinel
+                </div>
+                <div style="font-size:0.85rem; font-weight:700; color:#475569; letter-spacing:-0.01em;">
+                    A Web-Based Authorization Testing and Vulnerability Reporting System
+                </div>
+            </div>
+        </div>
+        <div style="text-align:right;">
+            <div class="ws-report-classification-tag">Restricted — Internal Security Audit Only</div>
+            <div style="font-size:0.75rem; color:#64748B; margin-top:0.35rem; font-family:monospace;">
+                REF: WS-AUDIT-@DateTime.UtcNow.ToString("yyyyMMdd")-001
+            </div>
+        </div>
+    </div>
+
+    <!-- Document Main Title -->
+    <div style="text-align:center; margin-bottom:2rem; padding:0 1rem;">
+        <h2 class="ws-report-doc-title">
+            Vulnerability Assessment &amp; Authorization Audit Report
+        </h2>
+    </div>
+
+    <!-- Metadata Grid -->
+    <div class="ws-report-meta-box">
+        <div>
+            <div style="font-size:0.7rem; text-transform:uppercase; color:#64748B; font-weight:800; letter-spacing:0.04em; margin-bottom:0.25rem;">
+                Lead Auditing Agency
+            </div>
+            <div style="font-weight:800; font-size:1rem; color:#0F172A; margin-bottom:0.15rem;">
+                @State.CurrentUser.AgencyName
+            </div>
+            <div style="font-size:0.8rem; color:#475569;">Division: @State.CurrentUser.Department</div>
+            <div style="font-size:0.8rem; color:#475569;">Lead Assessor: <strong>@State.CurrentUser.FullName</strong> (@State.CurrentUser.AssignedRole)</div>
+        </div>
+        <div>
+            <div style="font-size:0.7rem; text-transform:uppercase; color:#64748B; font-weight:800; letter-spacing:0.04em; margin-bottom:0.25rem;">
+                Audit Parameters
+            </div>
+            <div style="font-size:0.825rem; color:#334155; margin-bottom:0.2rem;">
+                Assessment Date: <strong style="color:#0F172A;">@DateTime.UtcNow.ToString("MMMM dd, yyyy")</strong>
+            </div>
+            <div style="font-size:0.825rem; color:#334155; margin-bottom:0.2rem;">
+                Scope: <strong style="color:#0284C7;">@(selectedAppId == 0 ? "All Registered Agency Systems" : State.VisibleTargetApplications.FirstOrDefault(a => a.ApplicationId == selectedAppId)?.ApplicationName ?? "Target System")</strong>
+            </div>
+            <div style="font-size:0.825rem; color:#334155;">
+                Testing Standard: <strong style="color:#0F172A;">OWASP WSTG v4.2 · CWE Top 25</strong>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 1: Executive Summary -->
+    <div style="margin-bottom:2.25rem;">
+        <h3 style="font-size:1.1rem; font-weight:800; color:#0F172A; border-bottom:1.5px solid #E2E8F0; padding-bottom:0.4rem; margin-bottom:0.85rem;">
+            1. Executive Summary
+        </h3>
+        <p style="font-size:0.875rem; color:#334155; line-height:1.6; margin-bottom:1rem;">
+            WebSentinel conducted structured authorization audits against target web applications. The testing methodology adhered strictly to the <strong>OWASP Web Security Testing Guide (WSTG)</strong>, prioritizing Broken Access Control (A01:2021), Insecure Direct Object References (IDOR/BOLA), and vertical/horizontal privilege escalation vectors.
+        </p>
+
+        <!-- Executive Metrics Grid -->
+        <div class="ws-report-metrics-grid">
+            <div class="ws-report-metric-tile critical">
+                <div class="lbl" style="font-size:0.7rem; text-transform:uppercase; font-weight:800; letter-spacing:0.05em;">Critical Risk</div>
+                <div class="val" style="font-size:1.85rem; font-weight:800; line-height:1.1; margin-top:0.25rem;">@ReportFindings.Count(v => v.Severity == "Critical")</div>
+            </div>
+            <div class="ws-report-metric-tile high">
+                <div class="lbl" style="font-size:0.7rem; text-transform:uppercase; font-weight:800; letter-spacing:0.05em;">High Risk</div>
+                <div class="val" style="font-size:1.85rem; font-weight:800; line-height:1.1; margin-top:0.25rem;">@ReportFindings.Count(v => v.Severity == "High")</div>
+            </div>
+            <div class="ws-report-metric-tile medium">
+                <div class="lbl" style="font-size:0.7rem; text-transform:uppercase; font-weight:800; letter-spacing:0.05em;">Medium Risk</div>
+                <div class="val" style="font-size:1.85rem; font-weight:800; line-height:1.1; margin-top:0.25rem;">@ReportFindings.Count(v => v.Severity == "Medium")</div>
+            </div>
+            <div class="ws-report-metric-tile resolved">
+                <div class="lbl" style="font-size:0.7rem; text-transform:uppercase; font-weight:800; letter-spacing:0.05em;">Resolved / Retested</div>
+                <div class="val" style="font-size:1.85rem; font-weight:800; line-height:1.1; margin-top:0.25rem;">@State.VisibleRetestHistory.Count(r => r.RetestResult == "Resolved")</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Section 2: Detailed Findings -->
+    <div style="margin-bottom:2.5rem;">
+        <h3 style="font-size:1.1rem; font-weight:800; color:#0F172A; border-bottom:1.5px solid #E2E8F0; padding-bottom:0.4rem; margin-bottom:1.15rem;">
+            2. Identified Vulnerabilities &amp; Technical Findings
+        </h3>
+
+        @if (ReportFindings.Count == 0)
+        {
+            <div style="background:#F8FAFC; border:1px solid #E2E8F0; border-radius:8px; padding:1.5rem; text-align:center; color:#64748B; font-size:0.875rem;">
+                No vulnerabilities matched the selected filter criteria.
+            </div>
+        }
+        else
+        {
+            int index = 1;
+            @foreach (var v in ReportFindings)
+            {
+                <div class="ws-report-finding-card">
+                    <!-- Finding Header -->
+                    <div class="ws-report-finding-header">
+                        <div style="font-weight:800; font-size:0.95rem; color:#0F172A;">
+                            2.@index. @v.VulnerabilityTitle
+                        </div>
+                        <div style="display:flex; gap:0.4rem; align-items:center;">
+                            <span class="ws-badge @v.Severity.ToLowerInvariant()">@v.Severity</span>
+                            <span class="ws-badge @(v.VulnerabilityStatus == "Resolved" ? "resolved" : "pending")">@v.VulnerabilityStatus</span>
+                        </div>
+                    </div>
+
+                    <!-- Finding Body -->
+                    <div class="ws-report-finding-body">
+                        <div style="display:grid; grid-template-columns:140px 1fr; gap:0.45rem; margin-bottom:0.85rem; font-size:0.825rem;">
+                            <span style="color:#64748B; font-weight:700;">Target Application:</span>
+                            <span style="color:#0F172A; font-weight:600;">@v.ApplicationName</span>
+
+                            <span style="color:#64748B; font-weight:700;">Affected Endpoint:</span>
+                            <code style="font-family:monospace; color:#DC2626; background:#FEF2F2; padding:0.15rem 0.4rem; border-radius:4px; border:1px solid #FCA5A5; width:fit-content;">@v.AffectedURL</code>
+
+                            <span style="color:#64748B; font-weight:700;">Classification:</span>
+                            <span style="color:#334155;">@v.CWEIdentifier · CVSS Base @(v.CVSSScore?.ToString("0.0") ?? "—")</span>
+
+                            <span style="color:#64748B; font-weight:700;">Validation State:</span>
+                            <span style="color:#334155;">@v.ValidationStatus</span>
+                        </div>
+
+                        <div style="margin:0.85rem 0;">
+                            <div style="font-weight:700; color:#0F172A; font-size:0.825rem; margin-bottom:0.25rem;">Impact &amp; Description:</div>
+                            <p style="color:#334155; line-height:1.55; margin:0; font-size:0.85rem;">@v.Description</p>
+                        </div>
+
+                        <!-- Remediation Box -->
+                        <div class="ws-report-remediation-box">
+                            <div class="ws-report-remediation-title">
+                                Recommended Remediation Action Plan:
+                            </div>
+                            <div class="ws-report-remediation-text">
+                                @v.RecommendedSolution
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                index++;
+            }
+        }
+    </div>
+
+    <!-- Section 3: Official Sign-off & Attestation -->
+    <div class="ws-report-signoff-block">
+        <div>
+            <div class="ws-report-signature-line"></div>
+            <div style="font-weight:800; font-size:0.875rem; color:#0F172A;">@State.CurrentUser.FullName</div>
+            <div style="font-size:0.775rem; color:#64748B;">Lead Security Assessor, @State.CurrentUser.Department</div>
+            <div style="font-size:0.75rem; color:#64748B;">Signed: @DateTime.UtcNow.ToString("yyyy-MM-dd") · WebSentinel Attestation</div>
+        </div>
+        <div>
+            <div class="ws-report-signature-line"></div>
+            <div style="font-weight:800; font-size:0.875rem; color:#0F172A;">System Administrator / Approving Authority</div>
+            <div style="font-size:0.775rem; color:#64748B;">IT Security Operations Head</div>
+            <div style="font-size:0.75rem; color:#64748B;">Signed: @DateTime.UtcNow.ToString("yyyy-MM-dd") · Security Clearance</div>
+        </div>
+    </div>
+
+    <!-- Paper Footer -->
+    <div style="margin-top:3rem; padding-top:1.25rem; border-top:1px solid #E2E8F0; text-align:center; font-size:0.725rem; color:#94A3B8;">
+        WebSentinel &middot; A Web-Based Authorization Testing and Vulnerability Reporting System &middot; Strict Confidentiality Enforced
+    </div>
+</div>
+
+@code {
+    private int selectedAppId = 0;
+    private string filterSeverity = "";
+    private string filterValidation = "";
+    private bool isExportingPdf = false;
+
+    private List<Vulnerability> ReportFindings =>
+        State.VisibleVulnerabilities.Where(v =>
+            (selectedAppId == 0 || v.ApplicationId == selectedAppId) &&
+            (string.IsNullOrEmpty(filterSeverity) || (filterSeverity == "Critical" && v.Severity == "Critical") || (filterSeverity == "High" && (v.Severity == "Critical" || v.Severity == "High")) || (filterSeverity == "Medium" && v.Severity != "Low")) &&
+            (string.IsNullOrEmpty(filterValidation) || v.ValidationStatus == filterValidation))
+        .ToList();
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+
+    private async Task PrintReport()
+    {
+        await JS.InvokeVoidAsync("window.print");
+    }
+
+    private async Task DownloadPDF()
+    {
+        if (isExportingPdf) return;
+        isExportingPdf = true;
+        StateHasChanged();
+
+        try
+        {
+            var fileName = $"WebSentinel_Assessment_Report_{DateTime.UtcNow:yyyyMMdd_HHmm}.pdf";
+            await JS.InvokeVoidAsync("downloadReportPdf", fileName);
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine($"PDF generation error: {ex.Message}");
+        }
+        finally
+        {
+            await Task.Delay(1000); // Allow browser time to initiate download
+            isExportingPdf = false;
+            StateHasChanged();
+        }
+    }
+}

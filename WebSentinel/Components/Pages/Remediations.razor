@@ -1,0 +1,75 @@
+@page "/remediations"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Remediation Management</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Remediation Management</h1>
+    </div>
+</div>
+
+<!-- Remediation Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Related Vulnerability</th>
+                    <th>Recommended Fix</th>
+                    <th>Priority</th>
+                    <th>Status</th>
+                    <th>Assigned IT Personnel</th>
+                    <th>Date Assigned</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var r in State.VisibleRemediationActions)
+                {
+                    <tr>
+                        <td style="max-width:260px;">
+                            <a href="vulnerabilities/@r.VulnerabilityId" style="font-weight:600; font-size:0.82rem; color:var(--ws-text-primary); text-decoration:none;">
+                                @r.VulnerabilityTitle
+                            </a>
+                        </td>
+                        <td style="font-size:0.8rem; color:var(--ws-text-secondary); max-width:320px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            @r.RecommendedAction
+                        </td>
+                        <td>
+                            <span class="ws-badge @r.Priority.ToLowerInvariant()">@r.Priority</span>
+                        </td>
+                        <td>
+                            <span class="ws-badge @(r.RemediationStatus == "Completed" ? "resolved" : "pending")">
+                                @r.RemediationStatus
+                            </span>
+                        </td>
+                        <td>
+                            <div style="font-size:0.82rem; font-weight:500;">@r.AssignedToName</div>
+                        </td>
+                        <td style="font-size:0.78rem; color:var(--ws-text-muted);">
+                            @r.CreatedAt.ToString("MMM dd, yyyy")
+                        </td>
+                        <td class="actions">
+                            <a href="vulnerabilities/@r.VulnerabilityId" class="ws-btn ws-btn-outline ws-btn-sm">Inspect Finding</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

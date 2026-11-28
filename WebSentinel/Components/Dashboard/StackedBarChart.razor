@@ -1,0 +1,31 @@
+@using System.Globalization
+
+<div class="ws-chart-stacked" role="img" aria-label="@ChartLabel">
+    <div class="ws-chart-stacked-bar">
+        @foreach (var slice in SafeSlices)
+        {
+            var width = Total == 0 ? 0 : slice.Value * 100.0 / Total;
+            <div class="ws-chart-stacked-segment"
+                 style="width:@width.ToString("0.##", CultureInfo.InvariantCulture)%; background:@slice.Color;"
+                 title="@slice.Label: @slice.Value (@slice.Percentage.ToString("0.#", CultureInfo.InvariantCulture)%)"></div>
+        }
+    </div>
+    <div class="ws-chart-legend ws-chart-legend-horizontal">
+        @foreach (var slice in SafeSlices)
+        {
+            <div class="ws-chart-legend-item">
+                <span class="ws-chart-legend-dot" style="background:@slice.Color;"></span>
+                <span class="ws-chart-legend-label">@slice.Label</span>
+                <strong>@slice.Value</strong>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<ChartSlice> Slices { get; set; } = [];
+
+    private IReadOnlyList<ChartSlice> SafeSlices => Slices ?? [];
+    private int Total => SafeSlices.Sum(s => s.Value);
+    private string ChartLabel => string.Join(", ", SafeSlices.Select(s => $"{s.Label}: {s.Value}"));
+}

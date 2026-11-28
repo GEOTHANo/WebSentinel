@@ -1,0 +1,60 @@
+@page "/detection-techniques"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Detection Techniques</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Authorization Detection Techniques</h1>
+    </div>
+</div>
+
+<!-- 5 Techniques Cards Grid -->
+<div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(360px, 1fr)); gap:1.5rem;">
+    @foreach (var tech in State.VisibleDetectionTechniques)
+    {
+        <div class="ws-card" style="display:flex; flex-direction:column;">
+            <div class="ws-card-header">
+                <div>
+                    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                        <span class="ws-badge" style="background:rgba(59,130,160,0.12); color:var(--ws-accent);">@tech.Category</span>
+                        <span style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted);">@tech.OWASPRef</span>
+                    </div>
+                    <div style="font-size:1.05rem; font-weight:700; color:var(--ws-text-primary);">@tech.TechniqueName</div>
+                </div>
+                <span class="ws-badge active">Active</span>
+            </div>
+            <div class="ws-card-body" style="flex:1;">
+                <div style="margin-bottom:1rem;">
+                    <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--ws-text-secondary); margin-bottom:0.25rem;">Core Methodology</div>
+                    <p style="font-size:0.825rem; color:var(--ws-text-primary); line-height:1.5;">@tech.Description</p>
+                </div>
+
+                <div style="background:#F8FAFC; border-radius:6px; padding:0.75rem; border:1px solid var(--ws-border);">
+                    <div style="font-size:0.72rem; text-transform:uppercase; font-weight:700; color:var(--ws-accent); margin-bottom:0.2rem;">Testing Objective & Purpose</div>
+                    <div style="font-size:0.8rem; color:var(--ws-text-secondary);">@tech.Purpose</div>
+                </div>
+            </div>
+            <div class="ws-card-footer" style="display:flex; justify-content:space-between; align-items:center;">
+                <span style="font-size:0.78rem; color:var(--ws-text-secondary);">
+                    <strong>@State.VisibleTestCases.Count(tc => tc.TechniqueId == tech.TechniqueId)</strong> Configured Test Cases
+                </span>
+                <a href="test-cases" class="ws-btn ws-btn-outline ws-btn-sm">View Linked Tests</a>
+            </div>
+        </div>
+    }
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

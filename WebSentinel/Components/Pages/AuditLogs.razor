@@ -1,0 +1,132 @@
+@page "/audit-logs"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Audit Logs</PageTitle>
+
+@if (State.CurrentUser.AssignedRole != "SuperAdmin")
+{
+    <div class="ws-card" style="padding:2.5rem; text-align:center; max-width:600px; margin:2rem auto;">
+        <div style="width:48px; height:48px; background:rgba(239,68,68,0.1); color:var(--ws-critical); border-radius:50%; margin:0 auto 1rem auto; display:flex; align-items:center; justify-content:center;">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+        </div>
+        <h2 style="font-size:1.25rem; font-weight:700; color:var(--ws-text-primary); margin-bottom:0.5rem;">SuperAdmin Access Required</h2>
+        <p style="font-size:0.85rem; color:var(--ws-text-secondary); line-height:1.5; margin-bottom:1.5rem;">
+            Audit Logs are restricted exclusively to the <strong>SuperAdmin</strong> role. Your current active role is <strong>User (Security Analyst / Assessor)</strong>.
+        </p>
+        <a href="login" class="ws-btn ws-btn-primary">Sign In as SuperAdmin</a>
+    </div>
+}
+else
+{
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">System Audit Logs</h1>
+    </div>
+    <div style="display:flex; align-items:center; gap:0.5rem;">
+        <span class="ws-badge active" style="font-family:monospace;">Tamper-Evident Active</span>
+    </div>
+</div>
+
+<!-- Search & Filters -->
+<div class="ws-card" style="padding:1rem; margin-bottom:1.5rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+    <div style="flex:1; min-width:240px;">
+        <input type="text" class="ws-input" placeholder="Search audit trail by description or user..." @bind="searchTerm" @bind:event="oninput" />
+    </div>
+    <div style="width:180px;">
+        <select class="ws-select" @bind="selectedModule">
+            <option value="">All Modules</option>
+            <option value="Authentication">Authentication</option>
+            <option value="ApplicationManagement">Application Management</option>
+            <option value="TestingManagement">Testing Management</option>
+            <option value="VulnerabilityManagement">Vulnerability Management</option>
+            <option value="UserManagement">User Management</option>
+        </select>
+    </div>
+    <div style="width:160px;">
+        <select class="ws-select" @bind="selectedAction">
+            <option value="">All Actions</option>
+            <option value="Login">Login</option>
+            <option value="RegisterApplication">Register Application</option>
+            <option value="StartTestRun">Start Test Run</option>
+            <option value="RecordVulnerability">Record Vulnerability</option>
+            <option value="CreateUser">Create User</option>
+        </select>
+    </div>
+</div>
+
+<!-- Audit Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Audit ID</th>
+                    <th>Timestamp (UTC)</th>
+                    <th>User</th>
+                    <th>Action</th>
+                    <th>Module</th>
+                    <th>Event Description</th>
+                    <th>Entity Reference</th>
+                    <th>Client IP</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var log in FilteredLogs)
+                {
+                    <tr>
+                        <td>
+                            <code style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted);">#@log.AuditLogId</code>
+                        </td>
+                        <td style="font-family:monospace; font-size:0.78rem; white-space:nowrap;">
+                            @log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")
+                        </td>
+                        <td>
+                            <span style="font-weight:600; font-size:0.82rem;">@log.UserName</span>
+                        </td>
+                        <td>
+                            <span class="ws-badge pending">@log.Action</span>
+                        </td>
+                        <td>
+                            <span style="font-size:0.78rem; color:var(--ws-text-secondary);">@log.Module</span>
+                        </td>
+                        <td style="font-size:0.8rem; max-width:320px;">
+                            @log.Description
+                        </td>
+                        <td style="font-size:0.75rem; color:var(--ws-text-muted); font-family:monospace;">
+                            @log.EntityType @(string.IsNullOrEmpty(log.EntityId) ? "" : $"[{log.EntityId}]")
+                        </td>
+                        <td style="font-family:monospace; font-size:0.75rem;">
+                            @log.IPAddress
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+}
+
+@code {
+    private string searchTerm = "";
+    private string selectedModule = "";
+    private string selectedAction = "";
+
+    private IEnumerable<AuditLog> FilteredLogs =>
+        State.VisibleAuditLogs.Where(l =>
+            (string.IsNullOrEmpty(searchTerm) || l.Description?.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) == true || l.UserName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(selectedModule) || l.Module == selectedModule) &&
+            (string.IsNullOrEmpty(selectedAction) || l.Action == selectedAction));
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+
+}

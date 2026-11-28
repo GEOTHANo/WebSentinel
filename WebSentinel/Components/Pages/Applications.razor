@@ -1,0 +1,186 @@
+@page "/applications"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Target Applications</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Registered Target Applications</h1>
+    </div>
+    @if (State.CanManageTesting)
+    {
+        <button class="ws-btn ws-btn-primary" @onclick="() => showAddModal = true">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+            Register New Application
+        </button>
+    }
+</div>
+
+<!-- Search and Filter Bar -->
+<div class="ws-card" style="padding:1rem; margin-bottom:1.5rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+    <div style="flex:1; min-width:240px; position:relative;">
+        <input type="text" class="ws-input" placeholder="Search applications by name or URL..." @bind="searchTerm" @bind:event="oninput" />
+    </div>
+    <div style="width:180px;">
+        <select class="ws-select" @bind="selectedEnvironment">
+            <option value="">All Environments</option>
+            <option value="Staging">Staging</option>
+            <option value="Development">Development</option>
+            <option value="Testing">Testing</option>
+            <option value="Production">Production</option>
+        </select>
+    </div>
+    <div style="width:160px;">
+        <select class="ws-select" @bind="selectedStatus">
+            <option value="">All Statuses</option>
+            <option value="Active">Active</option>
+            <option value="Inactive">Inactive</option>
+            <option value="Archived">Archived</option>
+        </select>
+    </div>
+</div>
+
+<!-- Applications Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Application</th>
+                    <th>Base URL & Scope</th>
+                    <th>Environment</th>
+                    <th>Status</th>
+                    <th>Registered By</th>
+                    <th>Vulnerabilities</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var app in FilteredApplications)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:600; font-size:0.85rem;">@app.ApplicationName</div>
+                            <div style="font-size:0.75rem; color:var(--ws-text-secondary); max-width:320px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                @app.Description
+                            </div>
+                        </td>
+                        <td>
+                            <div style="font-family:monospace; font-size:0.78rem; color:var(--ws-accent);">@app.BaseURL</div>
+                            <div style="font-size:0.7rem; color:var(--ws-text-muted); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                @app.AuthorizedScope
+                            </div>
+                        </td>
+                        <td>
+                            <span class="ws-badge" style="background:rgba(59,130,160,0.1); color:var(--ws-accent);">@app.Environment</span>
+                        </td>
+                        <td>
+                            <span class="ws-badge @(app.Status == "Active" ? "active" : "inactive")">@app.Status</span>
+                        </td>
+                        <td>
+                            <div style="font-size:0.8rem;">@app.RegisteredByName</div>
+                            <div style="font-size:0.7rem; color:var(--ws-text-muted);">@app.CreatedAt.ToString("MMM dd, yyyy")</div>
+                        </td>
+                        <td>
+                            @if (app.OpenVulnerabilitiesCount > 0)
+                            {
+                                <span class="ws-badge critical">@app.OpenVulnerabilitiesCount Open Findings</span>
+                            }
+                            else
+                            {
+                                <span class="ws-badge resolved">Clean</span>
+                            }
+                        </td>
+                        <td class="actions">
+                            <a href="applications/@app.ApplicationId" class="ws-btn ws-btn-outline ws-btn-sm">View Scope</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Add Application Modal -->
+@if (State.CanManageTesting && showAddModal)
+{
+    <div class="ws-modal-backdrop" @onclick="() => showAddModal = false">
+        <div class="ws-modal" @onclick:stopPropagation>
+            <div class="ws-modal-header">
+                <div style="font-weight:700; font-size:1rem;">Register Target Application</div>
+                <button class="ws-icon-btn" @onclick="() => showAddModal = false">✕</button>
+            </div>
+            <div class="ws-modal-body">
+                <div class="ws-form-group">
+                    <label class="ws-label">Application Name</label>
+                    <input type="text" class="ws-input" @bind="newApp.ApplicationName" placeholder="e.g. Citizen Portal" required />
+                </div>
+                <div class="ws-form-group">
+                    <label class="ws-label">Base URL (Staging / Test Endpoint)</label>
+                    <input type="url" class="ws-input" @bind="newApp.BaseURL" placeholder="https://staging.targetapp.com" required />
+                </div>
+                <div class="ws-form-group">
+                    <label class="ws-label">Environment</label>
+                    <select class="ws-select" @bind="newApp.Environment">
+                        <option value="Staging">Staging (Recommended)</option>
+                        <option value="Development">Development</option>
+                        <option value="Testing">Testing</option>
+                    </select>
+                </div>
+                <div class="ws-form-group">
+                    <label class="ws-label">Authorized Testing Scope & Boundaries</label>
+                    <textarea class="ws-textarea" @bind="newApp.AuthorizedScope" placeholder="Define approved endpoints, rate limits, and restricted PII data boundaries..."></textarea>
+                </div>
+                <div class="ws-form-group">
+                    <label class="ws-label">Description</label>
+                    <textarea class="ws-textarea" @bind="newApp.Description" placeholder="System purpose, agency context, and target architecture..."></textarea>
+                </div>
+            </div>
+            <div class="ws-modal-footer">
+                <button class="ws-btn ws-btn-outline" @onclick="() => showAddModal = false">Cancel</button>
+                <button class="ws-btn ws-btn-primary" @onclick="SaveApplication">Register Application</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string searchTerm = "";
+    private string selectedEnvironment = "";
+    private string selectedStatus = "";
+    private bool showAddModal = false;
+
+    private TargetApplication newApp = new()
+    {
+        Environment = "Staging",
+        Status = "Active"
+    };
+
+    private IEnumerable<TargetApplication> FilteredApplications =>
+        State.VisibleTargetApplications.Where(a =>
+            (string.IsNullOrEmpty(searchTerm) || a.ApplicationName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) || a.BaseURL.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+            (string.IsNullOrEmpty(selectedEnvironment) || a.Environment == selectedEnvironment) &&
+            (string.IsNullOrEmpty(selectedStatus) || a.Status == selectedStatus));
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+
+    private void SaveApplication()
+    {
+        if (!string.IsNullOrWhiteSpace(newApp.ApplicationName) && !string.IsNullOrWhiteSpace(newApp.BaseURL))
+        {
+            State.AddApplication(newApp);
+            newApp = new TargetApplication { Environment = "Staging", Status = "Active" };
+            showAddModal = false;
+        }
+    }
+}

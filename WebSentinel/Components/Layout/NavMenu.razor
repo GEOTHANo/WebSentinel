@@ -1,0 +1,254 @@
+@inject NavigationManager Nav
+@inject WebSentinelStateService State
+@implements IDisposable
+
+<nav class="ws-sidebar-rail">
+    <!-- WebSentinel Official Logo -->
+    <a href="dashboard" class="ws-rail-logo">
+        <img src="images/WebSentinelLogo.png" alt="WebSentinel Logo" />
+        <span class="ws-tooltip">
+            <span class="ws-brand-web">Web</span><span class="ws-brand-sentinel">Sentinel</span>
+            <span class="ws-tooltip-badge">GovSec</span>
+        </span>
+    </a>
+
+    <div class="ws-rail-divider"></div>
+
+    <!-- 1. Dashboard -->
+    <NavLink href="dashboard" Match="NavLinkMatch.Prefix" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="7" height="9" x="3" y="3" rx="1"/>
+                <rect width="7" height="5" x="14" y="3" rx="1"/>
+                <rect width="7" height="9" x="14" y="12" rx="1"/>
+                <rect width="7" height="5" x="3" y="16" rx="1"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            @(State.IsSuperAdmin ? "Monitoring Overview" : "Operations Dashboard")
+        </span>
+    </NavLink>
+
+    <!-- 2. Target Applications -->
+    <NavLink href="applications" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="3" rx="2"/>
+                <line x1="8" x2="16" y1="21" y2="21"/>
+                <line x1="12" y1="17" x2="12" y2="21"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Target Applications
+            <span class="ws-tooltip-badge">@State.VisibleTargetApplications.Count</span>
+        </span>
+    </NavLink>
+
+    <!-- 3. Test Accounts -->
+    <NavLink href="test-accounts" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                <circle cx="9" cy="7" r="4"/>
+                <path d="M22 21v-2a4 4 0 0 0-3-3.87"/>
+                <path d="M16 3.13a4 4 0 0 1 0 7.75"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Authorized Test Accounts
+            <span class="ws-tooltip-badge">@State.VisibleTestAccounts.Count</span>
+        </span>
+    </NavLink>
+
+    <div class="ws-rail-divider"></div>
+
+    <!-- 4. Detection Techniques -->
+    <NavLink href="detection-techniques" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="10"/>
+                <polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Detection Techniques
+            <span class="ws-tooltip-badge">5 OWASP</span>
+        </span>
+    </NavLink>
+
+    <!-- 5. Test Cases -->
+    <NavLink href="test-cases" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+                <line x1="16" x2="8" y1="13" y2="13"/>
+                <line x1="16" x2="8" y1="17" y2="17"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Test Cases
+            <span class="ws-tooltip-badge">@State.VisibleTestCases.Count</span>
+        </span>
+    </NavLink>
+
+    <div class="ws-rail-divider"></div>
+
+    <!-- 6. Testing Sessions -->
+    <NavLink href="testing-sessions" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="5 3 19 12 5 21 5 3"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Testing Sessions
+            <span class="ws-tooltip-badge">@State.VisibleTestRuns.Count</span>
+        </span>
+    </NavLink>
+
+    @if (State.CanManageTesting)
+    {
+        <!-- 7. New Testing Session -->
+        <NavLink href="testing-sessions/new" class="ws-rail-item" style="color:var(--ws-accent);">
+            <div class="ws-rail-icon">
+                <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="10"/>
+                    <line x1="12" y1="8" x2="12" y2="16"/>
+                    <line x1="8" y1="12" x2="16" y2="12"/>
+                </svg>
+            </div>
+            <span class="ws-tooltip" style="color:var(--ws-accent);">
+                + Launch New Session
+            </span>
+        </NavLink>
+    }
+
+    <div class="ws-rail-divider"></div>
+
+    <!-- 8. Vulnerability Findings -->
+    <NavLink href="vulnerabilities" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/>
+                <line x1="12" y1="9" x2="12" y2="13"/>
+                <line x1="12" y1="17" x2="12.01" y2="17"/>
+            </svg>
+        </div>
+        @if (State.VisibleVulnerabilities.Any(v => v.VulnerabilityStatus != "Closed" && v.VulnerabilityStatus != "Resolved"))
+        {
+            <span class="ws-rail-dot"></span>
+        }
+        <span class="ws-tooltip">
+            Vulnerability Findings
+            <span class="ws-tooltip-badge" style="background:var(--ws-critical-bg); color:var(--ws-critical);">
+                @State.VisibleVulnerabilities.Count(v => v.VulnerabilityStatus != "Closed" && v.VulnerabilityStatus != "Resolved")
+            </span>
+        </span>
+    </NavLink>
+
+    <!-- 9. Remediation Tasks -->
+    <NavLink href="remediations" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Remediation Tasks
+            <span class="ws-tooltip-badge">@State.VisibleRemediationActions.Count</span>
+        </span>
+    </NavLink>
+
+    <!-- 10. Retesting History -->
+    <NavLink href="retests" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/>
+                <path d="M3 3v5h5"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Retesting History
+            <span class="ws-tooltip-badge">@State.VisibleRetestHistory.Count</span>
+        </span>
+    </NavLink>
+
+    <div class="ws-rail-divider"></div>
+
+    <!-- 11. Reports -->
+    <NavLink href="reports" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                <polyline points="7 10 12 15 17 10"/>
+                <line x1="12" y1="12" x2="12" y2="3"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            Vulnerability Reports
+        </span>
+    </NavLink>
+
+    <!-- 12. Audit Logs (SuperAdmin) -->
+    @if (State.CurrentUser.AssignedRole == "SuperAdmin")
+    {
+        <NavLink href="audit-logs" class="ws-rail-item">
+            <div class="ws-rail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 20h9"/>
+                    <path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>
+                </svg>
+            </div>
+            <span class="ws-tooltip">
+                Audit Logs
+                <span class="ws-tooltip-badge">@State.VisibleAuditLogs.Count</span>
+            </span>
+        </NavLink>
+    }
+
+    <div class="ws-rail-divider" style="margin-top:auto;"></div>
+
+    <!-- 13. User Management (SuperAdmin) -->
+    @if (State.CurrentUser.AssignedRole == "SuperAdmin")
+    {
+        <NavLink href="users" class="ws-rail-item">
+            <div class="ws-rail-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/>
+                    <circle cx="9" cy="7" r="4"/>
+                    <polyline points="16 11 18 13 22 9"/>
+                </svg>
+            </div>
+            <span class="ws-tooltip">
+                User Management
+                <span class="ws-tooltip-badge" style="background:var(--ws-critical-bg); color:var(--ws-critical);">Admin</span>
+            </span>
+        </NavLink>
+    }
+
+    <!-- 14. Settings -->
+    <NavLink href="settings" class="ws-rail-item">
+        <div class="ws-rail-icon">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/>
+                <circle cx="12" cy="12" r="3"/>
+            </svg>
+        </div>
+        <span class="ws-tooltip">
+            System Settings
+        </span>
+    </NavLink>
+</nav>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

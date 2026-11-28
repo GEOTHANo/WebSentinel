@@ -1,0 +1,91 @@
+@inject WebSentinelStateService State
+
+<button class="ws-btn ws-btn-outline ws-btn-sm" @onclick="() => isOpen = true" title="Open the WebSentinel quick guide" style="display:flex; align-items:center; gap:0.4rem; white-space:nowrap;">
+    <span style="width:18px; height:18px; border-radius:50%; border:1.5px solid var(--ws-accent); color:var(--ws-accent); display:inline-flex; align-items:center; justify-content:center; font-size:0.72rem; font-weight:700;">?</span>
+    <span>How to use</span>
+</button>
+
+@if (isOpen)
+{
+    <div class="ws-modal-backdrop" @onclick="() => isOpen = false">
+        <div class="ws-modal lg" @onclick:stopPropagation>
+            <div class="ws-modal-header">
+                <div style="font-weight:700; font-size:1rem; color:var(--ws-text-primary);">WebSentinel Quick Guide</div>
+                <button class="ws-icon-btn" @onclick="() => isOpen = false">✕</button>
+            </div>
+
+            <div class="ws-modal-body">
+                <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.3); border-radius:8px; padding:0.9rem 1rem; margin-bottom:1.5rem;">
+                    <div style="font-weight:700; font-size:0.85rem; color:var(--ws-accent); margin-bottom:0.3rem;">Demo simulation — please read first</div>
+                    <div style="font-size:0.8rem; line-height:1.55; color:var(--ws-text-secondary);">
+                        WebSentinel does not send real HTTP requests; results are generated from test-case URLs. Use it to practice the workflow, not for real security testing. Changes are saved to SQL Server when a connection is available.
+                    </div>
+                </div>
+
+                <div style="font-weight:700; font-size:0.9rem; color:var(--ws-text-primary); margin-bottom:0.75rem;">The 6 steps</div>
+                <ol style="margin:0; padding-left:1.25rem; color:var(--ws-text-secondary); font-size:0.83rem; line-height:1.8;">
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Sign in</strong> at the
+                        <a href="login" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">sign-in page</a>.
+                        Sign in with an authorized account and password. Ask your SuperAdmin if you need elevated access.
+                    </li>
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Check the setup</strong> —
+                        <a href="applications" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">applications</a>,
+                        <a href="test-accounts" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">test accounts</a> and
+                        <a href="test-cases" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">test cases</a>
+                        already contain sample data. You can add your own, but it is not required.
+                    </li>
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Run a session</strong> from
+                        <a href="testing-sessions/new" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">New Session</a>.
+                        Enter a name, choose an application, acknowledge the scope, choose a test account, select test cases, then launch.
+                        A test case whose expected permission is <code>Denied</code> simulates an access bypass, producing a failed test and a potential finding. Test cases expecting <code>Allowed</code> pass.
+                    </li>
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Read the results</strong> on the session detail page.
+                        "Inspect HTTP" shows a simulated request and response. <em>Pass</em> means the response matched what the test case expected; <em>Fail</em> means a potential finding was created.
+                    </li>
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Triage findings</strong> in
+                        <a href="vulnerabilities" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">Vulnerabilities</a>.
+                        Confirm the finding, set its status, assign a remediation task, and record a retest. A "Resolved" retest closes the finding; "Still Vulnerable" reopens it.
+                    </li>
+                    <li>
+                        <strong style="color:var(--ws-text-primary);">Report</strong> —
+                        <a href="reports" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">Reports</a>
+                        prints a printable summary.
+                        @if (State.CurrentUser.AssignedRole == "SuperAdmin")
+                        {
+                            <text>
+                                As a SuperAdmin, you can also open
+                                <a href="audit-logs" @onclick="() => isOpen = false" style="color:var(--ws-accent); text-decoration:none;">Audit Logs</a>
+                                to review each action taken.
+                            </text>
+                        }
+                    </li>
+                </ol>
+
+                <div style="font-weight:700; font-size:0.9rem; color:var(--ws-text-primary); margin:1.5rem 0 0.6rem 0;">What the status words mean</div>
+                <div style="display:grid; grid-template-columns:150px 1fr; gap:0.5rem 0.85rem; font-size:0.8rem; line-height:1.5; align-items:start;">
+                    <span style="font-weight:700; color:var(--ws-accent);">Unconfirmed / Confirmed</span>
+                    <span style="color:var(--ws-text-secondary);">Whether an analyst has verified the automated finding. New findings start as Unconfirmed.</span>
+                    <span style="font-weight:700; color:var(--ws-accent);">Open → Resolved</span>
+                    <span style="color:var(--ws-text-secondary);">The finding's own lifecycle: Open, In Progress, Retesting, Resolved, Closed or Reopened.</span>
+                    <span style="font-weight:700; color:var(--ws-accent);">Retest outcome</span>
+                    <span style="color:var(--ws-text-secondary);">What was observed during verification: Resolved, Still Vulnerable or Partially Fixed.</span>
+                    <span style="font-weight:700; color:var(--ws-accent);">Remediation status</span>
+                    <span style="color:var(--ws-text-secondary);">The fix task's own progress: Pending, In Progress or Completed. It is tracked separately from the finding.</span>
+                </div>
+            </div>
+
+            <div class="ws-modal-footer">
+                <button class="ws-btn ws-btn-primary" @onclick="() => isOpen = false">Got it</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private bool isOpen = false;
+}

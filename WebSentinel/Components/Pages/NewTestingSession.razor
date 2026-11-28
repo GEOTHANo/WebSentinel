@@ -1,0 +1,332 @@
+@page "/testing-sessions/new"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@(State.CanManageTesting ? "WebSentinel — New Testing Session" : "WebSentinel — Read Only")</PageTitle>
+
+@if (!State.CanManageTesting)
+{
+    <div class="ws-card" style="padding:2rem; text-align:center;">
+        <h3>Read-Only Monitoring Mode</h3>
+        <p style="color:var(--ws-text-secondary); margin-bottom:1rem;">Testing sessions can only be launched by Security Analysts.</p>
+        <a href="dashboard" class="ws-btn ws-btn-primary">Return to Monitoring Overview</a>
+    </div>
+}
+else
+{
+<div style="margin-bottom:1.5rem;">
+    <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+        <a href="testing-sessions" style="color:var(--ws-accent); text-decoration:none; font-size:0.8rem;">← Back to Sessions</a>
+        <span style="color:var(--ws-text-muted);">·</span>
+        <span class="ws-badge active">Guided Testing Wizard</span>
+    </div>
+    <h1 style="font-size:1.5rem; font-weight:700; color:var(--ws-text-primary);">Configure Authorization Testing Session</h1>
+</div>
+
+<!-- Wizard Steps Indicator -->
+<div style="display:flex; justify-content:space-between; margin-bottom:2rem; background:var(--ws-card-bg); padding:1rem 1.5rem; border-radius:var(--ws-card-radius); border:1px solid var(--ws-card-border); box-shadow:var(--ws-shadow-sm);">
+    <div style="display:flex; align-items:center; gap:0.6rem; opacity:@(currentStep == 1 ? "1" : "0.55"); font-weight:@(currentStep == 1 ? "700" : "500"); color:@(currentStep == 1 ? "var(--ws-accent)" : "var(--ws-text-secondary)");">
+        <span style="width:26px; height:26px; border-radius:50%; background:@(currentStep == 1 ? "var(--ws-accent)" : "rgba(255,255,255,0.08)"); color:@(currentStep == 1 ? "#090D14" : "#94A3B8"); display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">1</span>
+        <span>Target &amp; Scope</span>
+    </div>
+    <div style="color:var(--ws-card-border);">———</div>
+    <div style="display:flex; align-items:center; gap:0.6rem; opacity:@(currentStep == 2 ? "1" : "0.55"); font-weight:@(currentStep == 2 ? "700" : "500"); color:@(currentStep == 2 ? "var(--ws-accent)" : "var(--ws-text-secondary)");">
+        <span style="width:26px; height:26px; border-radius:50%; background:@(currentStep == 2 ? "var(--ws-accent)" : "rgba(255,255,255,0.08)"); color:@(currentStep == 2 ? "#090D14" : "#94A3B8"); display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">2</span>
+        <span>Test Account</span>
+    </div>
+    <div style="color:var(--ws-card-border);">———</div>
+    <div style="display:flex; align-items:center; gap:0.6rem; opacity:@(currentStep == 3 ? "1" : "0.55"); font-weight:@(currentStep == 3 ? "700" : "500"); color:@(currentStep == 3 ? "var(--ws-accent)" : "var(--ws-text-secondary)");">
+        <span style="width:26px; height:26px; border-radius:50%; background:@(currentStep == 3 ? "var(--ws-accent)" : "rgba(255,255,255,0.08)"); color:@(currentStep == 3 ? "#090D14" : "#94A3B8"); display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">3</span>
+        <span>Select Tests</span>
+    </div>
+    <div style="color:var(--ws-card-border);">———</div>
+    <div style="display:flex; align-items:center; gap:0.6rem; opacity:@(currentStep == 4 ? "1" : "0.55"); font-weight:@(currentStep == 4 ? "700" : "500"); color:@(currentStep == 4 ? "var(--ws-accent)" : "var(--ws-text-secondary)");">
+        <span style="width:26px; height:26px; border-radius:50%; background:@(currentStep == 4 ? "var(--ws-accent)" : "rgba(255,255,255,0.08)"); color:@(currentStep == 4 ? "#090D14" : "#94A3B8"); display:flex; align-items:center; justify-content:center; font-size:0.8rem; font-weight:700;">4</span>
+        <span>Confirm &amp; Launch</span>
+    </div>
+</div>
+
+<!-- STEP 1: Select Application & Confirm Scope -->
+@if (currentStep == 1)
+{
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Step 1: Select Target Application & Scope Verification</div>
+        </div>
+        <div class="ws-card-body">
+            <div class="ws-form-group">
+                <label class="ws-label">Session Name</label>
+                <input type="text" class="ws-input" @bind="sessionName" placeholder="e.g. TR-2026-004: Comprehensive Staging Authorization Audit" required />
+            </div>
+
+            <div class="ws-form-group">
+                <label class="ws-label">Select Target Application</label>
+                <select class="ws-select" @bind="selectedApplicationId">
+                    @foreach (var app in State.VisibleTargetApplications)
+                    {
+                        <option value="@app.ApplicationId">@app.ApplicationName (@app.Environment — @app.BaseURL)</option>
+                    }
+                </select>
+            </div>
+
+            @{
+                var appObj = State.VisibleTargetApplications.FirstOrDefault(a => a.ApplicationId == selectedApplicationId);
+            }
+            @if (appObj != null)
+            {
+                <div style="background:rgba(59,130,160,0.08); border:1px solid rgba(59,130,160,0.25); border-radius:6px; padding:1.25rem; margin-top:1rem;">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+                        <span style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--ws-accent);">Authorized Scope Verification</span>
+                        <span class="ws-badge pending">Scope acknowledged (demo)</span>
+                    </div>
+                    <div style="font-size:0.85rem; color:var(--ws-text-primary); margin-bottom:0.75rem; line-height:1.5;">
+                        @appObj.AuthorizedScope
+                    </div>
+                    <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.825rem; color:var(--ws-text-primary); cursor:pointer;">
+                        <input type="checkbox" @bind="scopeConfirmed" style="accent-color:var(--ws-accent); width:16px; height:16px;" />
+                        <span>I confirm that testing will remain strictly within the authorized environment and boundaries.</span>
+                    </label>
+                </div>
+            }
+        </div>
+        <div class="ws-card-footer" style="display:flex; justify-content:flex-end;">
+            <button class="ws-btn ws-btn-primary" disabled="@(!scopeConfirmed || string.IsNullOrWhiteSpace(sessionName))" @onclick="() => currentStep = 2">
+                Continue to Test Accounts →
+            </button>
+        </div>
+    </div>
+}
+
+<!-- STEP 2: Select Test Account -->
+@if (currentStep == 2)
+{
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Step 2: Select Authorized Test Account</div>
+        </div>
+        <div class="ws-card-body">
+            <p style="font-size:0.85rem; color:var(--ws-text-secondary); margin-bottom:1rem;">
+                Select the credentials used to simulate the actor. For access control testing, standard or unprivileged accounts are used to test for unauthorized privilege escalation.
+            </p>
+
+            @{
+                var availableAccounts = State.VisibleTestAccounts.Where(a => a.ApplicationId == selectedApplicationId).ToList();
+            }
+
+            @if (availableAccounts.Count == 0)
+            {
+                <div style="padding:1rem; background:var(--ws-critical-bg); border:1px solid var(--ws-critical-border); color:var(--ws-critical); border-radius:8px; font-size:0.85rem;">
+                    No test accounts configured for this application yet. Please configure a test account in the Test Accounts section first.
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:0.75rem;">
+                    @foreach (var acc in availableAccounts)
+                    {
+                        <label style="display:flex; align-items:center; gap:1rem; padding:1rem; border:1px solid @(selectedAccountId == acc.TestAccountId ? "var(--ws-accent)" : "var(--ws-card-border)"); background:@(selectedAccountId == acc.TestAccountId ? "rgba(56,189,248,0.08)" : "var(--ws-card-bg-subtle)"); border-radius:10px; cursor:pointer; transition:var(--ws-transition);">
+                            <input type="radio" name="account" checked="@(selectedAccountId == acc.TestAccountId)" @onchange="() => selectedAccountId = acc.TestAccountId" style="accent-color:var(--ws-accent); width:18px; height:18px;" />
+                            <div style="flex:1;">
+                                <div style="display:flex; align-items:center; gap:0.5rem;">
+                                    <span style="font-weight:600; font-size:0.9rem; color:var(--ws-text-primary);">@acc.AccountName</span>
+                                    <span class="ws-badge" style="background:rgba(56,189,248,0.12); color:var(--ws-accent);">Role: @acc.AssignedRole</span>
+                                </div>
+                                <div style="font-size:0.75rem; color:var(--ws-text-secondary); margin-top:0.25rem;">
+                                    Username: <code style="color:var(--ws-accent); font-family:monospace;">@acc.Username</code>
+                                    @if (!string.IsNullOrEmpty(acc.EncryptedPassword))
+                                    {
+                                        <span style="color:var(--ws-resolved); margin-left:0.5rem; font-weight:600;">🔒 Protected Credential Active</span>
+                                    }
+                                    else if (!string.IsNullOrEmpty(acc.EncryptedCredentialReference))
+                                    {
+                                        <span style="color:var(--ws-text-muted); margin-left:0.5rem;">· @acc.EncryptedCredentialReference</span>
+                                    }
+                                </div>
+                            </div>
+                        </label>
+                    }
+                </div>
+            }
+        </div>
+        <div class="ws-card-footer" style="display:flex; justify-content:space-between;">
+            <button class="ws-btn ws-btn-outline" @onclick="() => currentStep = 1">← Back</button>
+            <button class="ws-btn ws-btn-primary" disabled="@(selectedAccountId == 0)" @onclick="() => currentStep = 3">
+                Continue to Select Tests →
+            </button>
+        </div>
+    </div>
+}
+
+<!-- STEP 3: Select Test Cases -->
+@if (currentStep == 3)
+{
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Step 3: Select Test Cases to Execute</div>
+            <div style="display:flex; gap:0.5rem;">
+                <button class="ws-btn ws-btn-outline ws-btn-sm" @onclick="SelectAllTestCases">Select All</button>
+                <button class="ws-btn ws-btn-outline ws-btn-sm" @onclick="ClearTestCases">Deselect All</button>
+            </div>
+        </div>
+        <div class="ws-card-body">
+            <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.25); border-radius:8px; padding:0.75rem 1rem; margin-bottom:1rem; font-size:0.8rem; color:var(--ws-text-secondary); line-height:1.5;">
+                Authorization Analysis: Selected test cases test access boundaries against target endpoints. Discrepancies between expected and actual permissions generate verified vulnerability findings.
+            </div>
+            @{
+                var cases = State.VisibleTestCases.Where(tc => tc.ApplicationId == selectedApplicationId).ToList();
+            }
+            @if (cases.Count == 0)
+            {
+                <div style="padding:1rem; background:var(--ws-critical-bg); border:1px solid var(--ws-critical-border); color:var(--ws-critical); border-radius:8px; font-size:0.85rem;">
+                    No test cases configured for this application yet.
+                </div>
+            }
+            else
+            {
+                <div style="display:flex; flex-direction:column; gap:0.6rem;">
+                    @foreach (var tc in cases)
+                    {
+                        <label style="display:flex; align-items:center; gap:0.85rem; padding:0.75rem 1rem; border:1px solid @(selectedTestCaseIds.Contains(tc.TestCaseId) ? "var(--ws-accent)" : "var(--ws-card-border)"); background:@(selectedTestCaseIds.Contains(tc.TestCaseId) ? "rgba(56,189,248,0.08)" : "var(--ws-card-bg-subtle)"); border-radius:10px; cursor:pointer; transition:var(--ws-transition);">
+                            <input type="checkbox" checked="@selectedTestCaseIds.Contains(tc.TestCaseId)" @onchange="(e) => ToggleTestCase(tc.TestCaseId, (bool)(e.Value ?? false))" style="accent-color:var(--ws-accent); width:16px; height:16px;" />
+                            <div style="flex:1;">
+                                <div style="display:flex; align-items:center; gap:0.5rem;">
+                                    <span class="ws-method @tc.HTTPMethod.ToLowerInvariant()">@tc.HTTPMethod</span>
+                                    <span style="font-weight:600; font-size:0.85rem; color:var(--ws-text-primary);">@tc.TestCaseName</span>
+                                    <span class="ws-badge" style="background:rgba(255,255,255,0.06); font-size:0.68rem;">@tc.TechniqueName</span>
+                                </div>
+                                <div style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted); margin-top:0.2rem;">
+                                    @tc.TargetURL (Expected: <span style="color:var(--ws-accent);">@tc.ExpectedPermission</span>)
+                                </div>
+                            </div>
+                        </label>
+                    }
+                </div>
+            }
+        </div>
+        <div class="ws-card-footer" style="display:flex; justify-content:space-between;">
+            <button class="ws-btn ws-btn-outline" @onclick="() => currentStep = 2">← Back</button>
+            <button class="ws-btn ws-btn-primary" disabled="@(selectedTestCaseIds.Count == 0)" @onclick="() => currentStep = 4">
+                Review Configuration →
+            </button>
+        </div>
+    </div>
+}
+
+<!-- STEP 4: Review & Execute -->
+@if (currentStep == 4)
+{
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Step 4: Review &amp; Launch Testing Session</div>
+            <span class="ws-badge active">Ready to Dispatch</span>
+        </div>
+        <div class="ws-card-body">
+            @{
+                var appReview = State.VisibleTargetApplications.FirstOrDefault(a => a.ApplicationId == selectedApplicationId);
+                var accReview = State.VisibleTestAccounts.FirstOrDefault(a => a.TestAccountId == selectedAccountId);
+            }
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:1.5rem; margin-bottom:1.5rem;">
+                <div style="background:var(--ws-card-bg-subtle); border:1px solid var(--ws-card-border); border-radius:10px; padding:1.25rem;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--ws-text-secondary); margin-bottom:0.5rem;">Target Information</div>
+                    <div style="font-weight:600; font-size:0.95rem; color:var(--ws-text-primary);">@appReview?.ApplicationName</div>
+                    <div style="font-family:monospace; font-size:0.8rem; color:var(--ws-accent);">@appReview?.BaseURL</div>
+                    <div style="font-size:0.75rem; color:var(--ws-text-secondary); margin-top:0.25rem;">Environment: @appReview?.Environment</div>
+                </div>
+
+                <div style="background:var(--ws-card-bg-subtle); border:1px solid var(--ws-card-border); border-radius:10px; padding:1.25rem;">
+                    <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--ws-text-secondary); margin-bottom:0.5rem;">Authentication &amp; Tester</div>
+                    <div style="font-weight:600; font-size:0.95rem; color:var(--ws-text-primary);">@accReview?.AccountName</div>
+                    <div style="font-family:monospace; font-size:0.8rem; color:var(--ws-text-secondary);">User: @accReview?.Username (Role: @accReview?.AssignedRole)</div>
+                    <div style="font-size:0.75rem; color:var(--ws-text-secondary); margin-top:0.25rem;">Operator: @State.CurrentUser.FullName (@State.CurrentUser.AgencyName)</div>
+                </div>
+            </div>
+
+            <div style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); border-radius:10px; padding:1rem; margin-bottom:1.5rem;">
+                <div style="display:flex; justify-content:space-between; align-items:center;">
+                    <div>
+                        <div style="font-weight:600; font-size:0.85rem; color:#34D399;">Execution Parameters</div>
+                        <div style="font-size:0.8rem; color:var(--ws-text-secondary);">@selectedTestCaseIds.Count authorization test cases selected for execution.</div>
+                    </div>
+                    <span class="ws-badge active">OWASP Engine Ready</span>
+                </div>
+            </div>
+
+            @if (isExecuting)
+            {
+                <div style="text-align:center; padding:2rem;">
+                    <div style="font-size:1rem; font-weight:700; color:var(--ws-accent); margin-bottom:0.5rem;">Simulating test results...</div>
+                    <div style="font-size:0.85rem; color:var(--ws-text-secondary);">Generating example responses for the selected test cases. No real requests are sent.</div>
+                </div>
+            }
+        </div>
+        <div class="ws-card-footer" style="display:flex; justify-content:space-between;">
+            <button class="ws-btn ws-btn-outline" disabled="@isExecuting" @onclick="() => currentStep = 3">← Back</button>
+            <button class="ws-btn ws-btn-primary" disabled="@isExecuting" @onclick="StartTestingSession" style="font-weight:700; padding:0.65rem 1.5rem;">
+                @(isExecuting ? "Executing Authorization Tests..." : "Confirm & Launch Testing Session ▶")
+            </button>
+        </div>
+    </div>
+}
+}
+
+@code {
+    private int currentStep = 1;
+    private string sessionName = $"TR-{DateTime.UtcNow:yyyy}-00{Random.Shared.Next(4, 9)}: Staging Authorization Scan";
+    private int selectedApplicationId = 1;
+    private int selectedAccountId = 2;
+    private bool scopeConfirmed = true;
+    private HashSet<int> selectedTestCaseIds = new();
+    private bool isExecuting = false;
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+        if (!State.CanManageTesting)
+        {
+            Nav.NavigateTo("/dashboard");
+            return;
+        }
+        if (State.VisibleTargetApplications.Count > 0)
+        {
+            selectedApplicationId = State.VisibleTargetApplications[0].ApplicationId;
+            var acc = State.VisibleTestAccounts.FirstOrDefault(a => a.ApplicationId == selectedApplicationId);
+            if (acc != null) selectedAccountId = acc.TestAccountId;
+            SelectAllTestCases();
+        }
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+
+    private void SelectAllTestCases()
+    {
+        selectedTestCaseIds = State.VisibleTestCases
+            .Where(tc => tc.ApplicationId == selectedApplicationId)
+            .Select(tc => tc.TestCaseId)
+            .ToHashSet();
+    }
+
+    private void ClearTestCases()
+    {
+        selectedTestCaseIds.Clear();
+    }
+
+    private void ToggleTestCase(int id, bool selected)
+    {
+        if (selected) selectedTestCaseIds.Add(id);
+        else selectedTestCaseIds.Remove(id);
+    }
+
+    private async Task StartTestingSession()
+    {
+        isExecuting = true;
+        StateHasChanged();
+
+        var run = await State.ExecuteTestingSessionAsync(selectedApplicationId, sessionName, selectedTestCaseIds.ToList(), selectedAccountId);
+        Nav.NavigateTo($"testing-sessions/{run.TestRunId}");
+    }
+}

@@ -1,0 +1,272 @@
+@using System.Globalization
+@inject WebSentinelStateService State
+@inject MonitoringAnalyticsService Analytics
+@inject NavigationManager Nav
+@implements IDisposable
+
+<div class="ws-monitor-header">
+    <div>
+        <div class="ws-monitor-eyebrow">@DateTime.UtcNow.ToString("dddd, MMMM dd, yyyy")</div>
+        <h1>System Monitoring &amp; Oversight</h1>
+        <div class="ws-monitor-subtitle">Platform-wide visibility across users, applications, testing, findings, remediation, and audit activity.</div>
+    </div>
+    <div class="ws-monitor-status">
+        <span class="ws-badge critical">Read-Only Monitor</span>
+        <span class="ws-monitor-updated">Updated @((Overview?.GeneratedAt ?? DateTime.UtcNow).ToString("HH:mm:ss")) UTC</span>
+    </div>
+</div>
+
+@if (Overview is null)
+{
+    <div class="ws-card ws-monitor-loading">Loading platform analytics…</div>
+}
+else
+{
+    <div class="ws-stat-grid ws-monitor-stat-grid">
+        <div class="ws-stat-card accent">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Total Users</span>
+                <span class="ws-monitor-stat-icon">◎</span>
+            </div>
+            <div class="ws-stat-value">@Overview.TotalUsers</div>
+            <div class="ws-stat-meta positive"><span>@Overview.ActiveUsers Active · @Overview.PendingUsers Pending</span></div>
+            <a href="users" class="ws-monitor-link">View directory</a>
+        </div>
+
+        <div class="ws-stat-card">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Registered Applications</span>
+                <span class="ws-monitor-stat-icon">▣</span>
+            </div>
+            <div class="ws-stat-value">@Overview.TotalApplications</div>
+            <div class="ws-stat-meta"><span>@Overview.ActiveApplications Active</span></div>
+            <a href="applications" class="ws-monitor-link">View applications</a>
+        </div>
+
+        <div class="ws-stat-card">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Test Sessions</span>
+                <span class="ws-monitor-stat-icon">▶</span>
+            </div>
+            <div class="ws-stat-value">@Overview.TotalSessions</div>
+            <div class="ws-stat-meta"><span>@Overview.SessionsLast30Days in last 30 days</span></div>
+            <a href="testing-sessions" class="ws-monitor-link">View sessions</a>
+        </div>
+
+        <div class="ws-stat-card critical">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Security Findings</span>
+                <span class="ws-monitor-stat-icon">!</span>
+            </div>
+            <div class="ws-stat-value" style="color:var(--ws-critical);">@Overview.TotalVulnerabilities</div>
+            <div class="ws-stat-meta alert"><span>@Overview.CriticalHighVulnerabilities Critical / High</span></div>
+            <a href="vulnerabilities" class="ws-monitor-link">View findings</a>
+        </div>
+
+        <div class="ws-stat-card resolved">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Remediation Progress</span>
+                <span class="ws-monitor-stat-icon">↗</span>
+            </div>
+            <div class="ws-stat-value" style="color:var(--ws-resolved);">@(Overview.RemediationCompletionPercent.ToString("0.#", CultureInfo.InvariantCulture))%</div>
+            <div class="ws-stat-meta positive"><span>@Overview.CompletedRemediations of @Overview.TotalRemediations complete</span></div>
+            <div class="ws-monitor-progress"><div style="width:@(Overview.RemediationCompletionPercent.ToString("0.#", CultureInfo.InvariantCulture))%;"></div></div>
+        </div>
+
+        <div class="ws-stat-card">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">Security Scan Activity</span>
+                <span class="ws-monitor-stat-icon">⌁</span>
+            </div>
+            <div class="ws-stat-value">@Overview.ScansLast30Days</div>
+            <div class="ws-stat-meta"><span>Sessions executed in last 30 days</span></div>
+            <a href="reports" class="ws-monitor-link">View reports</a>
+        </div>
+
+        <div class="ws-stat-card">
+            <div class="ws-stat-header">
+                <span class="ws-stat-label">System Activity</span>
+                <span class="ws-monitor-stat-icon">≡</span>
+            </div>
+            <div class="ws-stat-value">@Overview.AuditEventsLast30Days</div>
+            <div class="ws-stat-meta"><span>Audit events in last 30 days</span></div>
+            <a href="audit-logs" class="ws-monitor-link">View audit logs</a>
+        </div>
+    </div>
+
+    <div class="ws-monitor-chart-grid">
+        <div class="ws-card ws-monitor-chart-card">
+            <div class="ws-card-header">
+                <div>
+                    <div class="ws-card-title">Vulnerability Distribution</div>
+                    <div class="ws-card-subtitle">Findings by severity tier across all applications</div>
+                </div>
+            </div>
+            <div class="ws-card-body">
+                <DonutChart Slices="SeveritySlices" CenterValue="@Overview.TotalVulnerabilities.ToString()" CenterLabel="Findings" />
+                @if (Overview.OtherSeverityCount > 0)
+                {
+                    <div class="ws-monitor-footnote">@Overview.OtherSeverityCount additional finding(s) recorded outside the four primary severity tiers.</div>
+                }
+            </div>
+        </div>
+
+        <div class="ws-card ws-monitor-chart-card">
+            <div class="ws-card-header">
+                <div>
+                    <div class="ws-card-title">Test Execution Outcomes</div>
+                    <div class="ws-card-subtitle">Successful vs. failed authorization tests</div>
+                </div>
+            </div>
+            <div class="ws-card-body">
+                <StackedBarChart Slices="OutcomeSlices" />
+                <div class="ws-monitor-outcome-summary">
+                    <div><span style="color:var(--ws-resolved);">@OutcomeSlices.FirstOrDefault()?.Value</span><small>Passed</small></div>
+                    <div><span style="color:var(--ws-critical);">@OutcomeSlices.Skip(1).FirstOrDefault()?.Value</span><small>Failed</small></div>
+                    <div><span style="color:var(--ws-text-muted);">@OutcomeSlices.Skip(2).FirstOrDefault()?.Value</span><small>Skipped</small></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ws-card ws-monitor-chart-card">
+            <div class="ws-card-header">
+                <div>
+                    <div class="ws-card-title">Remediation Progress</div>
+                    <div class="ws-card-subtitle">Completion status across all remediation tasks</div>
+                </div>
+            </div>
+            <div class="ws-card-body">
+                <div class="ws-monitor-progress-large">
+                    <div class="ws-monitor-progress-ring" style="--ws-progress:@(Overview.RemediationCompletionPercent.ToString("0.##", CultureInfo.InvariantCulture));">
+                        <span>@(Overview.RemediationCompletionPercent.ToString("0.#", CultureInfo.InvariantCulture))%</span>
+                    </div>
+                    <div class="ws-monitor-progress-detail">
+                        <div><strong>@Overview.CompletedRemediations</strong><span>Completed</span></div>
+                        <div><strong>@(Overview.TotalRemediations - Overview.CompletedRemediations)</strong><span>Open</span></div>
+                        <div><strong>@Overview.TotalRemediations</strong><span>Total tasks</span></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="ws-card ws-monitor-chart-card ws-monitor-chart-wide">
+            <div class="ws-card-header">
+                <div>
+                    <div class="ws-card-title">Security Scan Activity</div>
+                    <div class="ws-card-subtitle">Test sessions and scan events over the last 30 days</div>
+                </div>
+            </div>
+            <div class="ws-card-body">
+                <TrendChart Series="Overview.ScanActivity" />
+            </div>
+        </div>
+
+        <div class="ws-card ws-monitor-chart-card ws-monitor-chart-wide">
+            <div class="ws-card-header">
+                <div>
+                    <div class="ws-card-title">System Activity Trends</div>
+                    <div class="ws-card-subtitle">Audit events recorded per day over the last 30 days</div>
+                </div>
+            </div>
+            <div class="ws-card-body">
+                <TrendChart Series="Overview.SystemActivity" />
+            </div>
+        </div>
+    </div>
+
+    <div class="ws-card ws-monitor-activity-card">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">Recent System Activities</div>
+                <div class="ws-card-subtitle">Latest platform-wide audit events</div>
+            </div>
+            <a href="audit-logs" class="ws-monitor-link">Full audit trail</a>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Description</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var activity in Overview.RecentActivities)
+                    {
+                        <tr>
+                            <td style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted);">@activity.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><strong style="color:#FFFFFF;">@activity.User</strong></td>
+                            <td><span class="ws-badge @ActivityBadge(activity.Action)">@activity.Action</span></td>
+                            <td style="font-size:0.78rem; color:var(--ws-text-secondary);">@activity.Module</td>
+                            <td style="font-size:0.8rem; color:var(--ws-text-primary);">@activity.Description</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <div class="ws-monitor-view-grid">
+        <a href="audit-logs" class="ws-monitor-view-card"><strong>Audit Logs</strong><span>Complete immutable activity trail</span></a>
+        <a href="vulnerabilities" class="ws-monitor-view-card"><strong>Security Findings</strong><span>All vulnerabilities across applications</span></a>
+        <a href="reports" class="ws-monitor-view-card"><strong>Reports</strong><span>Platform-wide security reporting</span></a>
+        <a href="users" class="ws-monitor-view-card"><strong>Users</strong><span>Accounts and access status</span></a>
+        <a href="testing-sessions" class="ws-monitor-view-card"><strong>Testing Activities</strong><span>All security testing sessions</span></a>
+    </div>
+}
+
+@code {
+    private MonitoringOverview? Overview { get; set; }
+
+    private List<ChartSlice> SeveritySlices => Overview?.SeverityDistribution
+        .Select(s => new ChartSlice { Label = s.Severity, Value = s.Count, Percentage = s.Percentage, Color = s.Color })
+        .ToList() ?? [];
+
+    private List<ChartSlice> OutcomeSlices => Overview?.TestOutcomes
+        .Select(s => new ChartSlice { Label = s.Outcome, Value = s.Count, Percentage = s.Percentage, Color = s.Color })
+        .ToList() ?? [];
+
+    protected override async Task OnInitializedAsync()
+    {
+        State.OnChange += HandleStateChanged;
+        await State.Initialization;
+
+        if (!State.CanViewAllPlatformData)
+        {
+            Nav.NavigateTo("/dashboard", true);
+            return;
+        }
+
+        RefreshOverview();
+    }
+
+    private void HandleStateChanged()
+    {
+        _ = InvokeAsync(() =>
+        {
+            RefreshOverview();
+            StateHasChanged();
+        });
+    }
+
+    private void RefreshOverview()
+    {
+        if (State.CanViewAllPlatformData)
+            Overview = Analytics.GetOverview();
+    }
+
+    private static string ActivityBadge(string action)
+        => action.Contains("Fail", StringComparison.OrdinalIgnoreCase) || action.Contains("Reject", StringComparison.OrdinalIgnoreCase)
+            ? "critical"
+            : action.Contains("Success", StringComparison.OrdinalIgnoreCase) || action.Contains("Complete", StringComparison.OrdinalIgnoreCase) || action.Contains("Approve", StringComparison.OrdinalIgnoreCase)
+                ? "active"
+                : "pending";
+
+    public void Dispose()
+    {
+        State.OnChange -= HandleStateChanged;
+    }
+}

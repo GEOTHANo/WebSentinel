@@ -1,0 +1,82 @@
+@using System.Globalization
+
+<div class="ws-chart-donut">
+    <svg viewBox="0 0 140 140" role="img" aria-label="@ChartLabel">
+        <circle cx="70" cy="70" r="54" fill="none" stroke="rgba(148,163,184,0.12)" stroke-width="16" />
+        @foreach (var segment in Segments)
+        {
+            <circle cx="70" cy="70" r="54"
+                    fill="none"
+                    stroke="@segment.Color"
+                    stroke-width="16"
+                    stroke-dasharray="@segment.DashArray"
+                    stroke-dashoffset="@segment.DashOffset"
+                    transform="rotate(-90 70 70)">
+                <title>@segment.Label: @segment.Value (@segment.Percentage.ToString("0.#", CultureInfo.InvariantCulture)%)</title>
+            </circle>
+        }
+        <text x="70" y="66" text-anchor="middle" class="ws-chart-donut-value">@CenterValue</text>
+        <text x="70" y="86" text-anchor="middle" class="ws-chart-donut-label">@CenterLabel</text>
+    </svg>
+    <div class="ws-chart-legend">
+        @foreach (var slice in SafeSlices)
+        {
+            <div class="ws-chart-legend-item">
+                <span class="ws-chart-legend-dot" style="background:@slice.Color;"></span>
+                <span class="ws-chart-legend-label">@slice.Label</span>
+                <strong>@slice.Value</strong>
+                <span class="ws-chart-legend-pct">@slice.Percentage.ToString("0.#", CultureInfo.InvariantCulture)%</span>
+            </div>
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter] public List<ChartSlice> Slices { get; set; } = [];
+    [Parameter] public string CenterValue { get; set; } = "";
+    [Parameter] public string CenterLabel { get; set; } = "";
+
+    private const double Radius = 54;
+    private double Circumference => 2 * Math.PI * Radius;
+    private IReadOnlyList<ChartSlice> SafeSlices => Slices ?? [];
+    private string ChartLabel => string.Join(", ", SafeSlices.Select(s => $"{s.Label}: {s.Value}"));
+
+    private List<DonutSegment> Segments
+    {
+        get
+        {
+            var total = Math.Max(1, SafeSlices.Sum(s => s.Value));
+            var offset = 0.0;
+            var segments = new List<DonutSegment>();
+
+            foreach (var slice in SafeSlices)
+            {
+                if (slice.Value <= 0) continue;
+
+                var length = slice.Value * Circumference / total;
+                segments.Add(new DonutSegment
+                {
+                    Label = slice.Label,
+                    Value = slice.Value,
+                    Percentage = slice.Percentage,
+                    Color = slice.Color,
+                    DashArray = $"{length.ToString("0.##", CultureInfo.InvariantCulture)} {(Circumference - length).ToString("0.##", CultureInfo.InvariantCulture)}",
+                    DashOffset = (-offset).ToString("0.##", CultureInfo.InvariantCulture)
+                });
+                offset += length;
+            }
+
+            return segments;
+        }
+    }
+
+    private sealed class DonutSegment
+    {
+        public string Label { get; set; } = "";
+        public int Value { get; set; }
+        public double Percentage { get; set; }
+        public string Color { get; set; } = "";
+        public string DashArray { get; set; } = "";
+        public string DashOffset { get; set; } = "";
+    }
+}

@@ -1,0 +1,145 @@
+@page "/test-cases/{Id:int}"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Test Case Details</PageTitle>
+
+@{
+    var tc = State.VisibleTestCases.FirstOrDefault(t => t.TestCaseId == Id);
+}
+
+@if (tc == null)
+{
+    <div class="ws-card" style="padding:2rem; text-align:center;">
+        <h3>Test Case Not Found</h3>
+        <a href="test-cases" class="ws-btn ws-btn-primary">Return to Test Cases</a>
+    </div>
+}
+else
+{
+    <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+        <div>
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.25rem;">
+                <a href="test-cases" style="color:var(--ws-accent); text-decoration:none; font-size:0.8rem;">← Back to Test Cases</a>
+                <span style="color:var(--ws-text-muted);">·</span>
+                <span class="ws-badge" style="background:rgba(59,130,160,0.1); color:var(--ws-accent);">@tc.TechniqueName</span>
+                <span class="ws-badge active">@tc.Status</span>
+            </div>
+            <h1 style="font-size:1.5rem; font-weight:700; color:var(--ws-text-primary);">@tc.TestCaseName</h1>
+            <div style="font-size:0.85rem; color:var(--ws-text-secondary);">Target Application: <strong>@tc.ApplicationName</strong></div>
+        </div>
+
+        @if (State.CanManageTesting)
+        {
+            <div style="display:flex; gap:0.5rem;">
+                <a href="testing-sessions/new" class="ws-btn ws-btn-primary">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Include in New Scan
+                </a>
+            </div>
+        }
+    </div>
+
+    <!-- Details Card -->
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Test Specification & Request Signature</div>
+            <span class="ws-badge @(tc.ExpectedPermission == "Allowed" ? "resolved" : "pending")">Expected: @tc.ExpectedPermission</span>
+        </div>
+        <div class="ws-card-body">
+            <div style="margin-bottom:1.25rem;">
+                <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--ws-text-secondary); margin-bottom:0.35rem;">Endpoint & Method</div>
+                <div style="display:flex; align-items:center; gap:0.5rem;">
+                    <span class="ws-method @tc.HTTPMethod.ToLowerInvariant()" style="font-size:0.85rem; padding:0.25rem 0.6rem;">@tc.HTTPMethod</span>
+                    <code style="font-family:monospace; font-size:0.9rem; color:var(--ws-primary-bg); background:#F1F5F9; padding:0.25rem 0.65rem; border-radius:4px; border:1px solid #E2E8F0; flex:1;">@tc.TargetURL</code>
+                </div>
+            </div>
+
+            <div style="margin-bottom:1.25rem;">
+                <div style="font-size:0.75rem; text-transform:uppercase; font-weight:700; color:var(--ws-text-secondary); margin-bottom:0.35rem;">Execution Instructions</div>
+                <div style="background:#F8FAFC; border:1px solid var(--ws-border); border-radius:6px; padding:1rem; font-size:0.85rem; line-height:1.5;">
+                    @tc.TestInstructions
+                </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:repeat(3, 1fr); gap:1rem; padding-top:1rem; border-top:1px solid var(--ws-border);">
+                <div>
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase;">Detection Technique</div>
+                    <div style="font-weight:600; font-size:0.85rem;">@tc.TechniqueName</div>
+                </div>
+                <div>
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase;">Created At</div>
+                    <div style="font-weight:600; font-size:0.85rem;">@tc.CreatedAt.ToString("MMMM dd, yyyy")</div>
+                </div>
+                <div>
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase;">Policy Assertion</div>
+                    <div style="font-weight:600; font-size:0.85rem; color:var(--ws-critical);">Fail if access is @(tc.ExpectedPermission == "Denied" ? "Allowed (200)" : "Denied")</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Past Execution History for this TestCase -->
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div class="ws-card-title">Execution History for this Test Case</div>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Run ID</th>
+                        <th>Test Account</th>
+                        <th>Expected</th>
+                        <th>Actual</th>
+                        <th>Status Code</th>
+                        <th>Outcome</th>
+                        <th>Executed At</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @{
+                        var results = State.VisibleTestResults.Where(r => r.TestCaseId == tc.TestCaseId).ToList();
+                    }
+                    @if (results.Count == 0)
+                    {
+                        <tr>
+                            <td colspan="7" style="text-align:center; color:var(--ws-text-muted); padding:1.5rem;">No execution records logged for this test case yet.</td>
+                        </tr>
+                    }
+                    else
+                    {
+                        @foreach (var res in results)
+                        {
+                            <tr>
+                                <td><a href="testing-sessions/@res.TestRunId" style="font-weight:600; color:var(--ws-accent);">Run #@res.TestRunId</a></td>
+                                <td>@res.TestAccountName</td>
+                                <td><span class="ws-badge pending">@res.ExpectedResult</span></td>
+                                <td><span class="ws-badge @(res.ActualResult == "Allowed" ? "critical" : "resolved")">@res.ActualResult</span></td>
+                                <td><code style="font-family:monospace; font-weight:700;">@res.HTTPStatusCode</code></td>
+                                <td><span class="ws-badge @(res.TestOutcome == "Pass" ? "resolved" : "critical")">@res.TestOutcome</span></td>
+                                <td style="font-size:0.8rem; color:var(--ws-text-secondary);">@res.ExecutedAt.ToString("MMM dd, yyyy HH:mm")</td>
+                            </tr>
+                        }
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+@code {
+    [Parameter]
+    public int Id { get; set; }
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

@@ -1,0 +1,97 @@
+@page "/testing-sessions"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Testing Sessions</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Testing Sessions & Execution Runs</h1>
+    </div>
+    @if (State.CanManageTesting)
+    {
+        <a href="testing-sessions/new" class="ws-btn ws-btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Launch New Testing Session
+        </a>
+    }
+</div>
+
+<!-- Sessions Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Session Name</th>
+                    <th>Target Application</th>
+                    <th>Executed By</th>
+                    <th>Start / End Time</th>
+                    <th>Total Tests</th>
+                    <th>Pass / Fail</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tr in State.VisibleTestRuns)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:600; font-size:0.85rem;">@tr.TestRunName</div>
+                            <div style="font-size:0.75rem; color:var(--ws-text-secondary); max-width:280px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                                @tr.Notes
+                            </div>
+                        </td>
+                        <td>
+                            <span style="font-weight:500;">@tr.ApplicationName</span>
+                        </td>
+                        <td>
+                            <div style="font-size:0.82rem;">@tr.ExecutedByName</div>
+                        </td>
+                        <td>
+                            <div style="font-size:0.8rem; font-family:monospace;">@tr.StartTime.ToString("yyyy-MM-dd HH:mm")</div>
+                            @if (tr.EndTime.HasValue)
+                            {
+                                <div style="font-size:0.72rem; color:var(--ws-text-muted);">
+                                    Duration: @((tr.EndTime.Value - tr.StartTime).TotalMinutes.ToString("0")) mins
+                                </div>
+                            }
+                        </td>
+                        <td>
+                            <span style="font-weight:700;">@tr.TotalTestCases</span>
+                        </td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.4rem;">
+                                <span class="ws-badge resolved" style="font-size:0.7rem;">@tr.PassedTests Passed</span>
+                                @if (tr.FailedTests > 0)
+                                {
+                                    <span class="ws-badge critical" style="font-size:0.7rem;">@tr.FailedTests Failed</span>
+                                }
+                            </div>
+                        </td>
+                        <td>
+                            <span class="ws-badge active">@tr.ExecutionStatus</span>
+                        </td>
+                        <td class="actions">
+                            <a href="testing-sessions/@tr.TestRunId" class="ws-btn ws-btn-outline ws-btn-sm">Inspect Results</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

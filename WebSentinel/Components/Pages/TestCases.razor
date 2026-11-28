@@ -1,0 +1,367 @@
+@page "/test-cases"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@inject PostmanExportService PostmanExport
+@inject NetworkAnalysisService NetworkAnalysis
+@inject IJSRuntime JS
+@implements IDisposable
+
+<PageTitle>WebSentinel — Test Cases</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Configured Test Cases</h1>
+    </div>
+    <div style="display:flex; gap:0.6rem; flex-wrap:wrap;">
+        <button class="ws-btn ws-btn-dark" @onclick="ExportPostman" title="Export as Postman Collection v2.1">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Postman Export
+        </button>
+        @if (State.CanManageTesting)
+        {
+            <button class="ws-btn ws-btn-dark" @onclick="() => showProbePanel = !showProbePanel" title="Open HTTP Network Probe">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+                Network Probe
+            </button>
+            <button class="ws-btn ws-btn-primary" @onclick="() => showAddModal = true">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+                Create Test Case
+            </button>
+        }
+    </div>
+</div>
+
+@if (State.CanManageTesting && showProbePanel)
+{
+    <div class="ws-card" style="margin-bottom:1.5rem; border:1px solid rgba(56,189,248,0.25);">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/></svg>
+                    HTTP Network Probe
+                </div>
+                <div class="ws-card-subtitle">Live HttpClient request with HtmlAgilityPack response analysis</div>
+            </div>
+            <button class="ws-btn ws-btn-outline ws-btn-sm" @onclick="() => showProbePanel = false">Close</button>
+        </div>
+        <div class="ws-card-body">
+            <div style="display:flex; gap:0.75rem; align-items:flex-end; flex-wrap:wrap;">
+                <div class="ws-form-group" style="width:110px; margin-bottom:0;">
+                    <label class="ws-label">Method</label>
+                    <select class="ws-select" @bind="probeMethod">
+                        <option>GET</option>
+                        <option>POST</option>
+                        <option>PUT</option>
+                        <option>DELETE</option>
+                        <option>PATCH</option>
+                        <option>HEAD</option>
+                        <option>OPTIONS</option>
+                    </select>
+                </div>
+                <div class="ws-form-group" style="flex:1; min-width:280px; margin-bottom:0;">
+                    <label class="ws-label">Target URL</label>
+                    <input type="text" class="ws-input" @bind="probeUrl" placeholder="https://example.com/api/resource" />
+                </div>
+                <button class="ws-btn ws-btn-primary" @onclick="RunProbe" disabled="@probeRunning">
+                    @if (probeRunning)
+                    {
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="animation:spin 1s linear infinite;"><circle cx="12" cy="12" r="10" stroke-dasharray="31.4" stroke-dashoffset="10"/></svg>
+                        <span>Probing...</span>
+                    }
+                    else
+                    {
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                        <span>Send Request</span>
+                    }
+                </button>
+            </div>
+
+            @if (probeResult != null)
+            {
+                <div style="margin-top:1.25rem; display:flex; flex-direction:column; gap:1rem;">
+                    <div style="display:flex; gap:0.75rem; flex-wrap:wrap;">
+                        <div style="padding:0.6rem 1rem; background:var(--ws-card-bg); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
+                            <div style="font-size:0.68rem; color:var(--ws-text-muted); text-transform:uppercase; font-weight:700;">Status</div>
+                            <div style="font-size:1.1rem; font-weight:800; color:@(probeResult.StatusCode >= 200 && probeResult.StatusCode < 300 ? "var(--ws-resolved)" : probeResult.StatusCode >= 400 ? "var(--ws-critical)" : "var(--ws-medium)")">@probeResult.StatusCode</div>
+                        </div>
+                        <div style="padding:0.6rem 1rem; background:var(--ws-card-bg); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
+                            <div style="font-size:0.68rem; color:var(--ws-text-muted); text-transform:uppercase; font-weight:700;">Response Time</div>
+                            <div style="font-size:1.1rem; font-weight:800; color:var(--ws-accent);">@probeResult.ResponseMs ms</div>
+                        </div>
+                        <div style="padding:0.6rem 1rem; background:var(--ws-card-bg); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
+                            <div style="font-size:0.68rem; color:var(--ws-text-muted); text-transform:uppercase; font-weight:700;">Body Size</div>
+                            <div style="font-size:1.1rem; font-weight:800; color:var(--ws-text-primary);">@probeResult.BodyLength bytes</div>
+                        </div>
+                        <div style="padding:0.6rem 1rem; background:var(--ws-card-bg); border-radius:8px; border:1px solid rgba(255,255,255,0.08);">
+                            <div style="font-size:0.68rem; color:var(--ws-text-muted); text-transform:uppercase; font-weight:700;">Links Found</div>
+                            <div style="font-size:1.1rem; font-weight:800; color:var(--ws-text-primary);">@probeResult.ParsedLinks.Count</div>
+                        </div>
+                    </div>
+
+                    @if (probeResult.Headers.Any())
+                    {
+                        <div>
+                            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--ws-text-muted); font-weight:700; margin-bottom:0.4rem;">Response Headers</div>
+                            <div style="background:rgba(0,0,0,0.3); border-radius:8px; padding:0.6rem 0.8rem; font-family:monospace; font-size:0.76rem; line-height:1.6; max-height:140px; overflow-y:auto;">
+                                @foreach (var h in probeResult.Headers.Take(8))
+                                {
+                                    <div><span style="color:var(--ws-accent);">@h.Key</span>: <span style="color:#E2E8F0;">@h.Value</span></div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (probeResult.ParsedLinks.Any())
+                    {
+                        <div>
+                            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--ws-text-muted); font-weight:700; margin-bottom:0.4rem;">Parsed Links (HtmlAgilityPack)</div>
+                            <div style="background:rgba(0,0,0,0.3); border-radius:8px; padding:0.6rem 0.8rem; font-family:monospace; font-size:0.74rem; line-height:1.7; max-height:120px; overflow-y:auto;">
+                                @foreach (var link in probeResult.ParsedLinks.Take(15))
+                                {
+                                    <div style="color:var(--ws-accent-light);">@link</div>
+                                }
+                            </div>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(probeResult.RawBody))
+                    {
+                        <div>
+                            <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--ws-text-muted); font-weight:700; margin-bottom:0.4rem;">Body Preview</div>
+                            <pre style="background:rgba(0,0,0,0.3); border-radius:8px; padding:0.6rem 0.8rem; font-size:0.74rem; line-height:1.6; max-height:180px; overflow:auto; white-space:pre-wrap; color:#CBD5E1;">@(probeResult.RawBody.Length > 1500 ? probeResult.RawBody[..1500] + "\n... [truncated]" : probeResult.RawBody)</pre>
+                        </div>
+                    }
+
+                    @if (!string.IsNullOrEmpty(probeResult.Error))
+                    {
+                        <div style="padding:0.75rem; background:var(--ws-critical-bg); border:1px solid var(--ws-critical-border); border-radius:8px; color:var(--ws-critical); font-size:0.82rem;">
+                            ⚠ @probeResult.Error
+                        </div>
+                    }
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<!-- Search & Filters -->
+<div class="ws-card" style="padding:1rem; margin-bottom:1.5rem; display:flex; gap:1rem; align-items:center; flex-wrap:wrap;">
+    <div style="flex:1; min-width:240px;">
+        <input type="text" class="ws-input" placeholder="Search test cases by name or target URL..." @bind="searchTerm" @bind:event="oninput" />
+    </div>
+    <div style="width:200px;">
+        <select class="ws-select" @bind="selectedTechniqueId">
+            <option value="0">All Detection Techniques</option>
+            @foreach (var t in State.VisibleDetectionTechniques)
+            {
+                <option value="@t.TechniqueId">@t.TechniqueName</option>
+            }
+        </select>
+    </div>
+    <div style="width:140px;">
+        <select class="ws-select" @bind="selectedMethod">
+            <option value="">All Methods</option>
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+        </select>
+    </div>
+</div>
+
+<!-- Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Test Case Name</th>
+                    <th>Target Application</th>
+                    <th>Detection Technique</th>
+                    <th>Method & Endpoint</th>
+                    <th>Expected Permission</th>
+                    <th>Status</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var tc in FilteredTestCases)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:600; font-size:0.85rem;">@tc.TestCaseName</div>
+                            <div style="font-size:0.75rem; color:var(--ws-text-secondary); max-width:300px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                                @tc.Description
+                            </div>
+                        </td>
+                        <td>
+                            <span style="font-size:0.8rem; font-weight:500;">@tc.ApplicationName</span>
+                        </td>
+                        <td>
+                            <span class="ws-badge" style="background:rgba(59,130,160,0.1); color:var(--ws-accent);">@tc.TechniqueName</span>
+                        </td>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:0.4rem;">
+                                <span class="ws-method @tc.HTTPMethod.ToLowerInvariant()">@tc.HTTPMethod</span>
+                                <code style="font-family:monospace; font-size:0.78rem; color:var(--ws-text-primary);">@tc.TargetURL</code>
+                            </div>
+                        </td>
+                        <td>
+                            <span class="ws-badge @(tc.ExpectedPermission == "Allowed" ? "resolved" : "pending")">
+                                @tc.ExpectedPermission
+                            </span>
+                        </td>
+                        <td>
+                            <span class="ws-badge active">@tc.Status</span>
+                        </td>
+                        <td class="actions">
+                            <a href="test-cases/@tc.TestCaseId" class="ws-btn ws-btn-outline ws-btn-sm">Inspect</a>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- Modal -->
+@if (State.CanManageTesting && showAddModal)
+{
+    <div class="ws-modal-backdrop" @onclick="() => showAddModal = false">
+        <div class="ws-modal lg" @onclick:stopPropagation>
+            <div class="ws-modal-header">
+                <div style="font-weight:700; font-size:1rem;">Configure New Authorization Test Case</div>
+                <button class="ws-icon-btn" @onclick="() => showAddModal = false">✕</button>
+            </div>
+            <div class="ws-modal-body">
+                <div style="display:grid; grid-template-columns:1fr 1fr; gap:1rem;">
+                    <div class="ws-form-group">
+                        <label class="ws-label">Target Application</label>
+                        <select class="ws-select" @bind="newCase.ApplicationId">
+                            @foreach (var app in State.VisibleTargetApplications)
+                            {
+                                <option value="@app.ApplicationId">@app.ApplicationName</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="ws-form-group">
+                        <label class="ws-label">Detection Technique</label>
+                        <select class="ws-select" @bind="newCase.TechniqueId">
+                            @foreach (var t in State.VisibleDetectionTechniques)
+                            {
+                                <option value="@t.TechniqueId">@t.TechniqueName</option>
+                            }
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Test Case Name</label>
+                    <input type="text" class="ws-input" @bind="newCase.TestCaseName" placeholder="e.g. Prevent Horizontal Access to Citizen Profile" required />
+                </div>
+
+                <div style="display:grid; grid-template-columns:120px 1fr 160px; gap:1rem;">
+                    <div class="ws-form-group">
+                        <label class="ws-label">HTTP Method</label>
+                        <select class="ws-select" @bind="newCase.HTTPMethod">
+                            <option value="GET">GET</option>
+                            <option value="POST">POST</option>
+                            <option value="PUT">PUT</option>
+                            <option value="PATCH">PATCH</option>
+                            <option value="DELETE">DELETE</option>
+                        </select>
+                    </div>
+                    <div class="ws-form-group">
+                        <label class="ws-label">Target URL / API Path</label>
+                        <input type="text" class="ws-input" @bind="newCase.TargetURL" placeholder="https://staging.targetapp.com/api/resource/{id}" required />
+                    </div>
+                    <div class="ws-form-group">
+                        <label class="ws-label">Expected Policy</label>
+                        <select class="ws-select" @bind="newCase.ExpectedPermission">
+                            <option value="Denied">Denied (403/401)</option>
+                            <option value="Allowed">Allowed (200)</option>
+                            <option value="Conditional">Conditional</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Step-by-Step Test Execution Instructions</label>
+                    <textarea class="ws-textarea" @bind="newCase.TestInstructions" placeholder="1. Authenticate using test account. 2. Dispatch request with manipulated ID. 3. Assert HTTP response code equals expected..."></textarea>
+                </div>
+            </div>
+            <div class="ws-modal-footer">
+                <button class="ws-btn ws-btn-outline" @onclick="() => showAddModal = false">Cancel</button>
+                <button class="ws-btn ws-btn-primary" @onclick="SaveTestCase">Save Test Case</button>
+            </div>
+        </div>
+    </div>
+}
+
+@code {
+    private string searchTerm = "";
+    private int selectedTechniqueId = 0;
+    private string selectedMethod = "";
+    private bool showAddModal = false;
+
+    // Network Probe
+    private bool showProbePanel = false;
+    private bool probeRunning = false;
+    private string probeUrl = "";
+    private string probeMethod = "GET";
+    private ProbeResult? probeResult;
+
+    private TestCase newCase = new()
+    {
+        ApplicationId = 1,
+        TechniqueId = 2,
+        HTTPMethod = "GET",
+        ExpectedPermission = "Denied",
+        Status = "Active"
+    };
+
+    private IEnumerable<TestCase> FilteredTestCases =>
+        State.VisibleTestCases.Where(tc =>
+            (string.IsNullOrEmpty(searchTerm) || tc.TestCaseName.Contains(searchTerm, StringComparison.OrdinalIgnoreCase) || tc.TargetURL.Contains(searchTerm, StringComparison.OrdinalIgnoreCase)) &&
+            (selectedTechniqueId == 0 || tc.TechniqueId == selectedTechniqueId) &&
+            (string.IsNullOrEmpty(selectedMethod) || tc.HTTPMethod == selectedMethod));
+
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+
+    private void SaveTestCase()
+    {
+        if (!string.IsNullOrWhiteSpace(newCase.TestCaseName) && !string.IsNullOrWhiteSpace(newCase.TargetURL))
+        {
+            State.AddTestCase(newCase);
+            newCase = new TestCase { ApplicationId = 1, TechniqueId = 2, HTTPMethod = "GET", ExpectedPermission = "Denied", Status = "Active" };
+            showAddModal = false;
+        }
+    }
+
+    private async Task RunProbe()
+    {
+        if (string.IsNullOrWhiteSpace(probeUrl)) return;
+        probeRunning = true;
+        probeResult = null;
+        StateHasChanged();
+        probeResult = await NetworkAnalysis.ProbeAsync(probeUrl, probeMethod);
+        probeRunning = false;
+    }
+
+    private async Task ExportPostman()
+    {
+        var json = PostmanExport.GenerateCollection(
+            "WebSentinel Test Cases",
+            State.VisibleTestCases,
+            State.VisibleTargetApplications);
+        await JS.InvokeVoidAsync("downloadFile", "WebSentinel_Postman_Collection.json", json, "application/json");
+    }
+}

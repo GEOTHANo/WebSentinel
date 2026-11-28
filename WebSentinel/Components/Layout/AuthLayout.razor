@@ -1,0 +1,90 @@
+@inherits LayoutComponentBase
+
+<div class="ws-auth-split-wrapper">
+    <!-- Left Hero Pane: Full Logo & Government Security Identity -->
+    <div class="ws-auth-left-pane">
+        <div class="ws-auth-left-content">
+            <!-- Brand Logo Lockup -->
+            <a href="/" class="ws-brand-lockup" title="Return to Platform Overview">
+                <img src="images/WebSentinelLogo.png" alt="WebSentinel Logo" class="ws-brand-logo-img lg" />
+                <span class="ws-brand-text lg">
+                    <span class="ws-brand-web">Web</span><span class="ws-brand-sentinel">Sentinel</span>
+                </span>
+            </a>
+
+            <!-- System Tagline & Scope -->
+            <div class="ws-auth-tagline-box">
+                <div class="ws-auth-gov-badge">
+                    <span class="ws-auth-gov-dot"></span>
+                    <span>Security Testing Platform</span>
+                </div>
+                <h2 class="ws-auth-subtitle">
+                    A Web-Based Authorization Testing and Vulnerability Reporting System
+                </h2>
+            </div>
+
+            <!-- Core Architectural Pillars -->
+            <div class="ws-auth-pillars">
+                <div class="ws-auth-pillar">
+                    <div class="ws-auth-pillar-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                    </div>
+                    <div>
+                        <div class="ws-auth-pillar-title">OWASP Authorization Auditing</div>
+                        <div class="ws-auth-pillar-desc">Rigorous detection for IDOR, Broken Object Level Auth, and Privilege Bypass.</div>
+                    </div>
+                </div>
+
+                <div class="ws-auth-pillar">
+                    <div class="ws-auth-pillar-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                    </div>
+                    <div>
+                        <div class="ws-auth-pillar-title">Persistent Credential Protection</div>
+                        <div class="ws-auth-pillar-desc">Test credentials encrypted with ASP.NET Core Data Protection key rings.</div>
+                    </div>
+                </div>
+
+                <div class="ws-auth-pillar">
+                    <div class="ws-auth-pillar-icon">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" x2="8" y1="13" y2="13"/><line x1="16" x2="8" y1="17" y2="17"/></svg>
+                    </div>
+                    <div>
+                        <div class="ws-auth-pillar-title">Auditable Vulnerability Reporting</div>
+                        <div class="ws-auth-pillar-desc">Evidence capture, verification states, remediation tracking, and retests.</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Footer Compliance -->
+            <div class="ws-auth-left-footer">
+                <span>WebSentinel Cybersecurity Platform</span>
+                <span class="ws-auth-footer-sep">·</span>
+                <span>Restricted Access</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- Right Form Pane: Clean Login & Registration -->
+    <div class="ws-auth-right-pane">
+        <!-- Top Navigation Link -->
+        <div class="ws-auth-top-nav">
+            <a href="/" class="ws-auth-back-link">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></svg>
+                <span>Platform Overview</span>
+            </a>
+            <div class="ws-auth-scope-indicator">
+                <span class="ws-scope-dot"></span>
+                <span>Audit Logging Active</span>
+            </div>
+        </div>
+
+        <div class="ws-auth-form-container">
+            @Body
+        </div>
+
+        <div class="ws-auth-bottom-notice">
+            WebSentinel: A Web-Based Authorization Testing and Vulnerability Reporting System &middot; All session activities are logged.
+        </div>
+    </div>
+</div>

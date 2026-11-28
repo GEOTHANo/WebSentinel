@@ -1,0 +1,244 @@
+@page "/"
+@page "/landing"
+@layout LandingLayout
+@inject NavigationManager Nav
+@inject WebSentinelStateService State
+
+<PageTitle>WebSentinel — Authorization Testing &amp; Vulnerability Reporting System</PageTitle>
+
+<!-- Global Enterprise Header -->
+<header class="ws-landing-header">
+    <a href="/" class="ws-brand-lockup">
+        <img src="images/WebSentinelLogo.png" alt="WebSentinel Logo" class="ws-brand-logo-img sm" />
+        <span class="ws-brand-text sm">
+            <span class="ws-brand-web">Web</span><span class="ws-brand-sentinel">Sentinel</span>
+        </span>
+    </a>
+
+    <div style="display:flex; align-items:center; gap:1.25rem;">
+        <a href="register" class="ws-btn ws-btn-dark ws-btn-sm" style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:600;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Register
+        </a>
+        <a href="login" class="ws-btn ws-btn-primary ws-btn-sm" style="display:inline-flex; align-items:center; gap:0.45rem; font-weight:700;">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Log In
+        </a>
+    </div>
+</header>
+
+<!-- Hero Section -->
+<section class="ws-landing-hero">
+    <div class="ws-landing-hero-content">
+        <h1 class="ws-landing-hero-title">
+            Test Access. Expose Weaknesses. <span class="ws-landing-tagline-accent">Strengthen Security.</span>
+        </h1>
+
+        <p class="ws-landing-hero-subtitle">
+            WebSentinel is a web-based authorization testing and vulnerability reporting system for structured security assessments.
+        </p>
+
+        <div class="ws-landing-hero-actions">
+            <a href="login" class="ws-btn ws-btn-primary" style="display:inline-flex; align-items:center; gap:0.5rem; padding:0.85rem 1.75rem; font-size:1rem; font-weight:700;">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                Log In to WebSentinel
+            </a>
+        </div>
+    </div>
+</section>
+
+<!-- Assessment Workflow -->
+<section class="ws-landing-flow">
+    <div class="ws-landing-flow-track">
+        <div class="ws-landing-flow-step"><span>01</span> Scope authorized targets</div>
+        <div class="ws-landing-flow-step"><span>02</span> Configure test actors</div>
+        <div class="ws-landing-flow-step"><span>03</span> Run structured tests</div>
+        <div class="ws-landing-flow-step"><span>04</span> Report and remediate</div>
+    </div>
+</section>
+
+<!-- Core System Modules -->
+<section class="ws-landing-section">
+    <div class="ws-landing-section-header">
+        <div class="ws-landing-eyebrow">Architecture &amp; Capabilities</div>
+        <h2 class="ws-landing-section-title">
+            Enterprise Authorization Defense Lifecycle
+        </h2>
+        <p class="ws-landing-section-subtitle">
+            WebSentinel structures the entire vulnerability management process into modular, audit-ready operational phases tailored for organizational security.
+        </p>
+    </div>
+
+    <div class="ws-landing-card-grid">
+        <!-- Module 1 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+                </div>
+                <span class="ws-landing-card-number">01</span>
+            </div>
+            <h3 class="ws-landing-card-title">Target Application Scoping</h3>
+            <p class="ws-landing-card-text">
+                Register web systems and APIs across Development, Staging, and Testing environments. Enforce explicitly authorized endpoint scopes and testing boundaries to protect production data.
+            </p>
+        </div>
+
+        <!-- Module 2 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+                </div>
+                <span class="ws-landing-card-number">02</span>
+            </div>
+            <h3 class="ws-landing-card-title">Encrypted Test Credentials</h3>
+            <p class="ws-landing-card-text">
+                Manage test actors with fine-grained application roles. Passwords are cryptographically protected using ASP.NET Core Data Protection key rings with zero plaintext storage.
+            </p>
+        </div>
+
+        <!-- Module 3 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
+                </div>
+                <span class="ws-landing-card-number">03</span>
+            </div>
+            <h3 class="ws-landing-card-title">OWASP Authorization Auditing</h3>
+            <p class="ws-landing-card-text">
+                Execute standardized test cases addressing Broken Object Level Authorization (IDOR), horizontal privilege escalation, missing role gates, and forced URL browsing.
+            </p>
+        </div>
+
+        <!-- Module 4 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                </div>
+                <span class="ws-landing-card-number">04</span>
+            </div>
+            <h3 class="ws-landing-card-title">Automated Evidence Capture</h3>
+            <p class="ws-landing-card-text">
+                Failed test cases automatically generate potential vulnerability findings with attached raw HTTP request headers, responses, status codes, and CWE/CVSS v3.1 severity scores.
+            </p>
+        </div>
+
+        <!-- Module 5 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+                </div>
+                <span class="ws-landing-card-number">05</span>
+            </div>
+            <h3 class="ws-landing-card-title">Remediation &amp; Retest Tracking</h3>
+            <p class="ws-landing-card-text">
+                Assign actionable remediation tasks directly to agency engineering teams. Conduct verification retests to confirm patches and eliminate regression vulnerabilities before deployment.
+            </p>
+        </div>
+
+        <!-- Module 6 -->
+        <div class="ws-landing-card">
+            <div class="ws-landing-card-head">
+                <div class="ws-landing-card-icon">
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="12" x2="12" y2="3"/></svg>
+                </div>
+                <span class="ws-landing-card-number">06</span>
+            </div>
+            <h3 class="ws-landing-card-title">Executive Vulnerability Reporting</h3>
+            <p class="ws-landing-card-text">
+                Generate print-ready and PDF-exportable assessment summaries for agency directors, security committees, and external regulatory auditors with complete technical breakdowns.
+            </p>
+        </div>
+    </div>
+</section>
+
+<!-- OWASP Testing Techniques Breakdown -->
+<section style="background-color:#070B12; border-top:1px solid var(--ws-card-border); border-bottom:1px solid var(--ws-card-border); padding:5rem 3.5rem;">
+    <div style="max-width:1200px; margin:0 auto;">
+        <div class="ws-landing-section-header">
+            <div class="ws-landing-eyebrow">Standardized Security Frameworks</div>
+            <h2 class="ws-landing-section-title">
+                OWASP Web Security Testing Guide Coverage
+            </h2>
+            <p class="ws-landing-section-subtitle">
+                Built-in authorization detection techniques adhere to international cybersecurity benchmarks and standards.
+            </p>
+        </div>
+
+        <div class="ws-landing-standard-grid">
+            <div class="ws-landing-standard-card">
+                <div class="ws-landing-standard-head">
+                    <span class="ws-landing-standard-title">Insecure Direct Object References</span>
+                    <span class="ws-badge ws-landing-standard-ref" style="background:rgba(56,189,248,0.12); color:var(--ws-accent); font-size:0.7rem;">OWASP WSTG-ATHZ-04</span>
+                </div>
+                <p class="ws-landing-standard-text">
+                    Tests parameter and URL manipulation (e.g. document identifiers, user keys) to detect unauthorized horizontal access to other citizens' confidential records.
+                </p>
+            </div>
+
+            <div class="ws-landing-standard-card">
+                <div class="ws-landing-standard-head">
+                    <span class="ws-landing-standard-title">Privilege Escalation Detection</span>
+                    <span class="ws-badge ws-landing-standard-ref" style="background:rgba(56,189,248,0.12); color:var(--ws-accent); font-size:0.7rem;">OWASP WSTG-ATHZ-03</span>
+                </div>
+                <p class="ws-landing-standard-text">
+                    Audits token structures, role claims, and parameter overrides to prevent standard users from elevating privileges to administrative tiers.
+                </p>
+            </div>
+
+            <div class="ws-landing-standard-card">
+                <div class="ws-landing-standard-head">
+                    <span class="ws-landing-standard-title">Broken Access Control Verification</span>
+                    <span class="ws-badge ws-landing-standard-ref" style="background:rgba(56,189,248,0.12); color:var(--ws-accent); font-size:0.7rem;">OWASP Top 10 A01:2021</span>
+                </div>
+                <p class="ws-landing-standard-text">
+                    Identifies missing authorization checks, forced browsing bypasses, and unauthorized state-changing operations across RESTful web services.
+                </p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Security Governance Notice -->
+<section class="ws-landing-section" style="text-align:center;">
+    <div class="ws-landing-cta">
+        <div class="ws-landing-cta-icon">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+        </div>
+        <h3>Ready to Begin Authorization Testing?</h3>
+        <p>
+            Authenticate with your authorized credentials to register target applications, configure test accounts, and launch structured testing sessions.
+        </p>
+    </div>
+</section>
+
+<!-- Footer -->
+<footer class="ws-landing-footer">
+    <div style="max-width:1200px; margin:0 auto; display:flex; flex-direction:column; align-items:center; gap:1.5rem;">
+        <a href="/" class="ws-brand-lockup">
+            <img src="images/WebSentinelLogo.png" alt="WebSentinel Logo" class="ws-brand-logo-img sm" />
+            <span class="ws-brand-text sm">
+                <span class="ws-brand-web">Web</span><span class="ws-brand-sentinel">Sentinel</span>
+            </span>
+        </a>
+        <div style="font-size:0.82rem; color:var(--ws-text-secondary); max-width:600px; line-height:1.5;">
+            WebSentinel: A Web-Based Authorization Testing and Vulnerability Reporting System.
+        </div>
+        <div class="ws-landing-footer-links">
+            <a href="dashboard">Dashboard</a>
+            <span>·</span>
+            <a href="login">Sign In</a>
+            <span>·</span>
+            <a href="register">Register</a>
+            <span>·</span>
+            <a href="forgot-password">Account Recovery</a>
+        </div>
+        <div style="font-size:0.72rem; color:var(--ws-text-muted); margin-top:0.5rem;">
+            Strict Role-Based Access Control &middot; ASP.NET Core Data Protection &middot; Immutable Audit Logging Enforced
+        </div>
+    </div>
+</footer>

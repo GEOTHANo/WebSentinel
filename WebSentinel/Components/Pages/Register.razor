@@ -1,0 +1,330 @@
+@page "/register"
+@layout AuthLayout
+@inject NavigationManager Nav
+@inject WebSentinelStateService State
+
+<div class="ws-auth-card ws-auth-card-wide">
+    <div class="ws-auth-card-header">
+        <h1 class="ws-auth-card-title">Register Account</h1>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="ws-auth-alert error">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>@errorMessage</span>
+        </div>
+    }
+
+    @if (isSubmitted)
+    {
+        <div style="background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); border-radius:12px; padding:1.5rem; text-align:center; margin-bottom:1.5rem;">
+            <div style="width:48px; height:48px; border-radius:50%; background:rgba(16,185,129,0.2); color:var(--ws-resolved); display:flex; align-items:center; justify-content:center; margin:0 auto 1rem auto;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+            <h3 style="font-size:1.15rem; font-weight:700; color:#FFFFFF; margin-bottom:0.4rem;">Registration Submitted</h3>
+            <p style="font-size:0.85rem; color:var(--ws-text-secondary); line-height:1.5; margin-bottom:1.25rem;">
+                Your account request for <strong style="color:#FFFFFF;">@email</strong> has been recorded and is awaiting verification by the SuperAdmin.
+            </p>
+            <a href="login" class="ws-btn ws-btn-primary" style="display:inline-flex; align-items:center; justify-content:center; gap:0.5rem; width:100%; padding:0.65rem; font-weight:700; text-decoration:none;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                Proceed to Sign In
+            </a>
+        </div>
+    }
+    else
+    {
+        <form @onsubmit="HandleRegister">
+            <div class="ws-auth-form-row">
+                <div class="ws-form-group">
+                    <label class="ws-label">Full Name</label>
+                    <input type="text" class="ws-input" @bind="fullName" required placeholder="e.g. John Santos" />
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Work Email</label>
+                    <input type="email" class="ws-input" @bind="email" required placeholder="e.g. user@organization.com" />
+                </div>
+            </div>
+
+            <div class="ws-auth-form-row">
+                <div class="ws-form-group">
+                    <label class="ws-label">Organization / Agency Name</label>
+                    <input type="text" class="ws-input" @bind="agencyName" required placeholder="e.g. Information Security Office" />
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Department / Division</label>
+                    <input type="text" class="ws-input" @bind="department" placeholder="e.g. Security Operations Division" />
+                </div>
+            </div>
+
+            <div class="ws-auth-form-row">
+                <div class="ws-form-group">
+                    <label class="ws-label">Password</label>
+                    <div style="position:relative;">
+                        <input type="@(showPassword ? "text" : "password")"
+                               class="ws-input"
+                               @bind="password"
+                               @bind:event="oninput"
+                               required
+                               placeholder="Min. 8 characters"
+                               autocomplete="new-password"
+                               style="padding-right:2.8rem;" />
+                        <button type="button" @onclick="() => showPassword = !showPassword"
+                                style="position:absolute; right:0.75rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ws-text-muted); cursor:pointer; font-size:0.75rem; font-weight:600; padding:0.2rem 0.4rem;">
+                            @(showPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+
+                    @if (!string.IsNullOrEmpty(password))
+                    {
+                        <!-- Password strength meter -->
+                        <div style="margin-top:0.5rem;">
+                            <div style="display:flex; gap:3px; margin-bottom:0.4rem;">
+                                @for (int i = 0; i < 5; i++)
+                                {
+                                    var idx = i;
+                                    <div style="height:4px; flex:1; border-radius:2px; background:@(PasswordScore > idx ? GetStrengthColor(PasswordScore) : "rgba(255,255,255,0.1)"); transition:background 0.2s;"></div>
+                                }
+                            </div>
+                            <div style="font-size:0.7rem; font-weight:700; color:@GetStrengthColor(PasswordScore); margin-bottom:0.5rem;">
+                                @GetStrengthLabel(PasswordScore)
+                            </div>
+
+                            <!-- Requirements checklist -->
+                            <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.2rem 0.5rem;">
+                                <div style="font-size:0.7rem; color:@(HasMinLength ? "var(--ws-resolved)" : "var(--ws-text-muted)"); display:flex; align-items:center; gap:0.3rem;">
+                                    <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
+                                        @if (HasMinLength) { <text>@("&#x2713;")</text> } else { <circle cx="12" cy="12" r="8"/> }
+                                    </svg>
+                                    @(HasMinLength ? "✓" : "○") At least 8 characters
+                                </div>
+                                <div style="font-size:0.7rem; color:@(HasUppercase ? "var(--ws-resolved)" : "var(--ws-text-muted)"); display:flex; align-items:center; gap:0.3rem;">
+                                    @(HasUppercase ? "✓" : "○") Uppercase letter (A–Z)
+                                </div>
+                                <div style="font-size:0.7rem; color:@(HasLowercase ? "var(--ws-resolved)" : "var(--ws-text-muted)"); display:flex; align-items:center; gap:0.3rem;">
+                                    @(HasLowercase ? "✓" : "○") Lowercase letter (a–z)
+                                </div>
+                                <div style="font-size:0.7rem; color:@(HasNumber ? "var(--ws-resolved)" : "var(--ws-text-muted)"); display:flex; align-items:center; gap:0.3rem;">
+                                    @(HasNumber ? "✓" : "○") Number (0–9)
+                                </div>
+                                <div style="font-size:0.7rem; color:@(HasSpecial ? "var(--ws-resolved)" : "var(--ws-text-muted)"); display:flex; align-items:center; gap:0.3rem;">
+                                    @(HasSpecial ? "✓" : "○") Special character (!@@#$…)
+                                </div>
+                            </div>
+                        </div>
+                    }
+                </div>
+
+                <div class="ws-form-group">
+                    <label class="ws-label">Confirm Password</label>
+                    <div style="position:relative;">
+                        <input type="@(showConfirmPassword ? "text" : "password")"
+                               class="ws-input"
+                               @bind="confirmPassword"
+                               @bind:event="oninput"
+                               required
+                               placeholder="Re-enter password"
+                               autocomplete="new-password"
+                               style="padding-right:2.8rem;" />
+                        <button type="button" @onclick="() => showConfirmPassword = !showConfirmPassword"
+                                style="position:absolute; right:0.75rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ws-text-muted); cursor:pointer; font-size:0.75rem; font-weight:600; padding:0.2rem 0.4rem;">
+                            @(showConfirmPassword ? "Hide" : "Show")
+                        </button>
+                    </div>
+                    @if (!string.IsNullOrEmpty(password) && !string.IsNullOrEmpty(confirmPassword) && password != confirmPassword)
+                    {
+                        <div style="font-size:0.72rem; color:var(--ws-critical); margin-top:0.4rem; display:flex; align-items:center; gap:0.3rem;">⚠ Passwords do not match.</div>
+                    }
+                    else if (!string.IsNullOrEmpty(password) && !string.IsNullOrEmpty(confirmPassword) && password == confirmPassword)
+                    {
+                        <div style="font-size:0.72rem; color:var(--ws-resolved); margin-top:0.4rem; display:flex; align-items:center; gap:0.3rem;">✓ Passwords match.</div>
+                    }
+                </div>
+            </div>
+
+            <div style="border-top:1px solid var(--ws-card-border); padding-top:1rem; margin-top:0.25rem;">
+                <div style="font-size:0.85rem; font-weight:700; color:var(--ws-text-primary); margin-bottom:0.25rem;">Security Questions for Account Recovery</div>
+                <div style="font-size:0.72rem; color:var(--ws-text-muted); margin-bottom:0.85rem; line-height:1.45;">
+                    Provide 5 questions and answers. Three will be randomly requested if you forget your password.
+                </div>
+                @for (var i = 0; i < WebSentinelStateService.SecurityQuestionCount; i++)
+                {
+                    var index = i;
+                    <div class="ws-auth-form-row">
+                        <div class="ws-form-group">
+                            <label class="ws-label">Question @(index + 1)</label>
+                            <input type="text" class="ws-input" @bind="securityQuestions[index]" required placeholder="e.g. What is your favorite food?" />
+                        </div>
+                        <div class="ws-form-group">
+                            <label class="ws-label">Answer @(index + 1)</label>
+                            <input type="text" class="ws-input" @bind="securityAnswers[index]" required placeholder="Enter your answer" />
+                        </div>
+                    </div>
+                }
+            </div>
+
+            <div style="background:rgba(56,189,248,0.08); border:1px solid rgba(56,189,248,0.22); border-radius:10px; padding:0.75rem 0.9rem; font-size:0.75rem; color:var(--ws-text-secondary); margin-bottom:1.25rem; line-height:1.45;">
+                🔒 Account status will be set to <strong>Pending Approval</strong>. The SuperAdmin will verify your identity before granting login access.
+            </div>
+
+            <button type="submit" class="ws-btn ws-btn-primary" style="width:100%; padding:0.75rem; font-size:0.95rem; font-weight:700; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+                <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+                Submit Registration Request
+            </button>
+        </form>
+
+        <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--ws-card-border); text-align:center;">
+            <span style="font-size:0.8rem; color:var(--ws-text-secondary);">Already have an approved account?</span>
+            <a href="login" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:0.4rem; font-size:0.8rem; font-weight:700; color:var(--ws-accent); text-decoration:none;">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+                Sign In
+            </a>
+        </div>
+    }
+</div>
+
+@code {
+    private string fullName = "";
+    private string email = "";
+    private string agencyName = "";
+    private string department = "";
+    private string password = "";
+    private string confirmPassword = "";
+    private List<string> securityQuestions = Enumerable.Repeat(string.Empty, WebSentinelStateService.SecurityQuestionCount).ToList();
+    private List<string> securityAnswers = Enumerable.Repeat(string.Empty, WebSentinelStateService.SecurityQuestionCount).ToList();
+    private bool showPassword = false;
+    private bool showConfirmPassword = false;
+    private string? errorMessage;
+    private bool isSubmitted = false;
+
+    // Password requirement checks
+    private bool HasMinLength => password.Length >= 8;
+    private bool HasUppercase => password.Any(char.IsUpper);
+    private bool HasLowercase => password.Any(char.IsLower);
+    private bool HasNumber => password.Any(char.IsDigit);
+    private bool HasSpecial => password.Any(c => !char.IsLetterOrDigit(c));
+
+    private int PasswordScore
+    {
+        get
+        {
+            int score = 0;
+            if (HasMinLength) score++;
+            if (HasUppercase) score++;
+            if (HasLowercase) score++;
+            if (HasNumber) score++;
+            if (HasSpecial) score++;
+            return score;
+        }
+    }
+
+    private string GetStrengthColor(int score) => score switch
+    {
+        1 => "#ef4444",
+        2 => "#f97316",
+        3 => "#eab308",
+        4 => "#84cc16",
+        5 => "#10b981",
+        _ => "var(--ws-text-muted)"
+    };
+
+    private string GetStrengthLabel(int score) => score switch
+    {
+        1 => "Very Weak",
+        2 => "Weak",
+        3 => "Fair",
+        4 => "Strong",
+        5 => "Very Strong",
+        _ => ""
+    };
+
+    private bool IsPasswordValid()
+    {
+        return HasMinLength && HasUppercase && HasLowercase && HasNumber && HasSpecial;
+    }
+
+    private void HandleRegister()
+    {
+        errorMessage = null;
+
+        if (string.IsNullOrWhiteSpace(fullName))
+        {
+            errorMessage = "Full Name is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(email))
+        {
+            errorMessage = "Work Email is required.";
+            return;
+        }
+
+        if (State.Users.Any(u => string.Equals(u.Email, email, StringComparison.OrdinalIgnoreCase)))
+        {
+            errorMessage = "An account with this email address has already been registered or requested.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(agencyName))
+        {
+            errorMessage = "Organization / Agency Name is required.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            errorMessage = "Password is required.";
+            return;
+        }
+
+        if (!IsPasswordValid())
+        {
+            var missing = new System.Text.StringBuilder("Password does not meet the security requirements. Missing: ");
+            var parts = new List<string>();
+            if (!HasMinLength) parts.Add("at least 8 characters");
+            if (!HasUppercase) parts.Add("an uppercase letter");
+            if (!HasLowercase) parts.Add("a lowercase letter");
+            if (!HasNumber) parts.Add("a number");
+            if (!HasSpecial) parts.Add("a special character");
+            missing.Append(string.Join(", ", parts) + ".");
+            errorMessage = missing.ToString();
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            errorMessage = "Passwords do not match. Please ensure both fields match.";
+            return;
+        }
+
+        if (!State.AreSecurityQuestionsValid(securityQuestions, securityAnswers))
+        {
+            errorMessage = "Complete all 5 security questions with unique questions and non-empty answers.";
+            return;
+        }
+
+        try
+        {
+            var newUser = new ApplicationUser
+            {
+                FullName = fullName.Trim(),
+                Email = email.Trim().ToLowerInvariant(),
+                UserName = email.Trim().ToLowerInvariant(),
+                AgencyName = agencyName.Trim(),
+                Department = string.IsNullOrWhiteSpace(department) ? "Information Technology" : department.Trim(),
+                AssignedRole = "User"
+            };
+
+            State.RegisterUser(newUser, password, securityQuestions, securityAnswers);
+            isSubmitted = true;
+        }
+        catch (Exception ex)
+        {
+            errorMessage = $"Registration failed: {ex.Message}";
+        }
+    }
+}

@@ -1,0 +1,378 @@
+@page "/dashboard"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>@(State.IsSuperAdmin ? "WebSentinel — System Monitoring" : "WebSentinel — Operations Dashboard")</PageTitle>
+
+@if (State.IsSuperAdmin)
+{
+    <SuperAdminDashboard />
+}
+else
+{
+<!-- Header Welcome Banner -->
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <div style="font-size:0.75rem; text-transform:uppercase; letter-spacing:0.06em; color:var(--ws-accent); font-weight:700;">
+            @DateTime.UtcNow.ToString("dddd, MMMM dd, yyyy")
+        </div>
+        <h1 style="font-size:1.6rem; font-weight:800; color:#FFFFFF; margin-top:0.2rem; letter-spacing:-0.02em;">
+            Welcome back, @State.CurrentUser.FullName
+        </h1>
+    </div>
+
+    <!-- Quick Action Launchers -->
+    <div style="display:flex; gap:0.6rem; align-items:center; flex-wrap:wrap;">
+        <a href="testing-sessions/new" class="ws-btn ws-btn-primary">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            Execute Test Session
+        </a>
+        <a href="reports" class="ws-btn ws-btn-dark">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+            Generate Report
+        </a>
+    </div>
+</div>
+
+<!-- SOC High-Level Metric Cards -->
+<div class="ws-stat-grid">
+    <!-- Total Applications -->
+    <a href="applications" class="ws-stat-card accent" title="View Target Applications">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Target Applications</span>
+            <div class="ws-stat-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect width="20" height="14" x="2" y="3" rx="2"/><line x1="8" x2="16" y1="21" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value">@State.VisibleTargetApplications.Count</div>
+        <div class="ws-stat-meta positive">
+            <span>● @State.VisibleTargetApplications.Count(a => a.Status == "Active") Active</span>
+            <span style="color:var(--ws-text-muted); margin-left:auto;">@State.VisibleTestAccounts.Count Accounts</span>
+        </div>
+    </a>
+
+    <!-- Total Testing Sessions -->
+    <a href="testing-sessions" class="ws-stat-card" title="View Testing Sessions">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Testing Sessions</span>
+            <div class="ws-stat-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value">@State.VisibleTestRuns.Count</div>
+        <div class="ws-stat-meta">
+            <span>@State.VisibleTestResults.Count total test runs logged</span>
+        </div>
+    </a>
+
+    <!-- Critical & High Severity -->
+    <a href="vulnerabilities" class="ws-stat-card critical" title="View Critical & High Findings">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Critical & High Findings</span>
+            <div class="ws-stat-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value" style="color:var(--ws-critical);">
+            @State.VisibleVulnerabilities.Count(v => v.Severity == "Critical" || v.Severity == "High")
+        </div>
+        <div class="ws-stat-meta alert">
+            <span>@State.VisibleVulnerabilities.Count(v => v.Severity == "Critical") Critical · @State.VisibleVulnerabilities.Count(v => v.Severity == "High") High</span>
+        </div>
+    </a>
+
+    <!-- Total Vulnerabilities -->
+    <a href="vulnerabilities" class="ws-stat-card" title="View All Detected Vulnerabilities">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Total Detected</span>
+            <div class="ws-stat-icon" style="color:var(--ws-high); background:var(--ws-high-bg);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value">@State.VisibleVulnerabilities.Count</div>
+        <div class="ws-stat-meta">
+            <span>@State.VisibleVulnerabilities.Count(v => v.ValidationStatus == "Confirmed") Confirmed · @State.VisibleVulnerabilities.Count(v => v.ValidationStatus == "Unconfirmed") Unconfirmed</span>
+        </div>
+    </a>
+
+    <!-- Resolved Findings -->
+    <a href="retests" class="ws-stat-card resolved" title="View Retesting History">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Resolved / Retested</span>
+            <div class="ws-stat-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="20 6 9 17 4 12"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value" style="color:var(--ws-resolved);">
+            @State.VisibleRetestHistory.Count(r => r.RetestResult == "Resolved")
+        </div>
+        <div class="ws-stat-meta positive">
+            <span>@State.VisibleRetestHistory.Count total verification retests</span>
+        </div>
+    </a>
+
+    <!-- Pending Remediation -->
+    <a href="remediations" class="ws-stat-card" title="View Remediation Tasks">
+        <div class="ws-stat-header">
+            <span class="ws-stat-label">Pending Remediations</span>
+            <div class="ws-stat-icon" style="color:var(--ws-medium); background:var(--ws-medium-bg);">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"/></svg>
+            </div>
+        </div>
+        <div class="ws-stat-value" style="color:var(--ws-medium);">
+            @State.VisibleRemediationActions.Count(r => r.RemediationStatus != "Completed")
+        </div>
+        <div class="ws-stat-meta">
+            <span>@State.VisibleRemediationActions.Count(r => r.Priority == "Critical") Critical Priority</span>
+        </div>
+    </a>
+</div>
+
+<!-- Middle Section: Severity Distribution Bar & Security Overview (Responsive Grid) -->
+<div class="ws-grid-2-1">
+    <!-- Severity Distribution Card -->
+    <div class="ws-card" style="margin-bottom:0;">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="m19 9-5 5-4-4-3 3"/></svg>
+                    Vulnerability Severity Distribution
+                </div>
+                <div class="ws-card-subtitle">Active access control vulnerabilities grouped by risk tier</div>
+            </div>
+            <a href="vulnerabilities" class="ws-btn ws-btn-outline ws-btn-sm">View All Findings</a>
+        </div>
+        <div class="ws-card-body">
+            @{
+                int crit = State.VisibleVulnerabilities.Count(v => v.Severity == "Critical");
+                int high = State.VisibleVulnerabilities.Count(v => v.Severity == "High");
+                int med = State.VisibleVulnerabilities.Count(v => v.Severity == "Medium");
+                int low = State.VisibleVulnerabilities.Count(v => v.Severity == "Low");
+                int total = Math.Max(1, crit + high + med + low);
+
+                double critPct = (double)crit / total * 100;
+                double highPct = (double)high / total * 100;
+                double medPct = (double)med / total * 100;
+                double lowPct = (double)low / total * 100;
+            }
+
+            <!-- Distribution Visual Bar -->
+            <div class="ws-severity-bar" style="height:12px; border-radius:6px;">
+                <div class="ws-severity-segment critical" style="width:@critPct%;" title="Critical: @crit"></div>
+                <div class="ws-severity-segment high" style="width:@highPct%;" title="High: @high"></div>
+                <div class="ws-severity-segment medium" style="width:@medPct%;" title="Medium: @med"></div>
+                <div class="ws-severity-segment low" style="width:@lowPct%;" title="Low: @low"></div>
+            </div>
+
+            <!-- Legend and Breakdown (Fluid auto-fit) -->
+            <div class="ws-risk-breakdown-grid">
+                <div style="padding:0.75rem; background:var(--ws-critical-bg); border-radius:10px; border:1px solid var(--ws-critical-border); border-left:3px solid var(--ws-critical);">
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase; font-weight:700;">Critical</div>
+                    <div style="font-size:1.5rem; font-weight:800; color:var(--ws-critical);">@crit</div>
+                    <div style="font-size:0.68rem; color:var(--ws-text-muted);">CVSS 9.0 - 10.0</div>
+                </div>
+
+                <div style="padding:0.75rem; background:var(--ws-high-bg); border-radius:10px; border:1px solid var(--ws-high-border); border-left:3px solid var(--ws-high);">
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase; font-weight:700;">High</div>
+                    <div style="font-size:1.5rem; font-weight:800; color:var(--ws-high);">@high</div>
+                    <div style="font-size:0.68rem; color:var(--ws-text-muted);">CVSS 7.0 - 8.9</div>
+                </div>
+
+                <div style="padding:0.75rem; background:var(--ws-medium-bg); border-radius:10px; border:1px solid var(--ws-medium-border); border-left:3px solid var(--ws-medium);">
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase; font-weight:700;">Medium</div>
+                    <div style="font-size:1.5rem; font-weight:800; color:var(--ws-medium);">@med</div>
+                    <div style="font-size:0.68rem; color:var(--ws-text-muted);">CVSS 4.0 - 6.9</div>
+                </div>
+
+                <div style="padding:0.75rem; background:var(--ws-low-bg); border-radius:10px; border:1px solid var(--ws-low-border); border-left:3px solid var(--ws-low);">
+                    <div style="font-size:0.7rem; color:var(--ws-text-secondary); text-transform:uppercase; font-weight:700;">Low</div>
+                    <div style="font-size:1.5rem; font-weight:800; color:var(--ws-low);">@low</div>
+                    <div style="font-size:0.68rem; color:var(--ws-text-muted);">CVSS 0.1 - 3.9</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Testing Coverage Card -->
+    <div class="ws-card ws-card-dark" style="margin-bottom:0;">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="m4.93 4.93 4.24 4.24"/><path d="m14.83 9.17 4.24-4.24"/><path d="m14.83 14.83 4.24 4.24"/><path d="m9.17 14.83-4.24 4.24"/></svg>
+                    Testing Coverage
+                </div>
+                <div class="ws-card-subtitle">Active detection techniques</div>
+            </div>
+        </div>
+        <div class="ws-card-body" style="padding:1rem;">
+            <div style="display:flex; flex-direction:column; gap:0.5rem;">
+                @foreach (var tech in State.VisibleDetectionTechniques)
+                {
+                    <div style="display:flex; justify-content:space-between; align-items:center; font-size:0.78rem; padding:0.45rem 0.75rem; background:rgba(255,255,255,0.03); border-radius:8px; border:1px solid rgba(255,255,255,0.06);">
+                        <span style="color:#F1F5F9; font-weight:500;">@tech.TechniqueName</span>
+                        <span style="font-size:0.7rem; color:var(--ws-accent); font-family:monospace;">@tech.OWASPRef</span>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bottom Section: Recent Testing Sessions & Recent Findings (Responsive Grid) -->
+<div class="ws-grid-1-1">
+    <!-- Recent Testing Sessions -->
+    <div class="ws-card" style="margin-bottom:0;">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                    Recent Testing Sessions
+                </div>
+                <div class="ws-card-subtitle">Latest scan runs & outcomes</div>
+            </div>
+            <a href="testing-sessions" class="ws-btn ws-btn-outline ws-btn-sm">View All</a>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Session Name</th>
+                        <th>Application</th>
+                        <th>Pass / Fail</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var tr in State.VisibleTestRuns.Take(4))
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-weight:600; font-size:0.82rem; color:#FFFFFF;">@tr.TestRunName</div>
+                                <div style="font-size:0.7rem; color:var(--ws-text-muted);">@tr.StartTime.ToString("MMM dd, yyyy HH:mm")</div>
+                            </td>
+                            <td>
+                                <span style="font-size:0.78rem; color:var(--ws-text-secondary);">@tr.ApplicationName</span>
+                            </td>
+                            <td>
+                                <span style="color:var(--ws-resolved); font-weight:700;">@tr.PassedTests P</span> / 
+                                <span style="color:var(--ws-critical); font-weight:700;">@tr.FailedTests F</span>
+                            </td>
+                            <td>
+                                <span class="ws-badge active">@tr.ExecutionStatus</span>
+                            </td>
+                            <td class="actions">
+                                <a href="testing-sessions/@tr.TestRunId" class="ws-btn ws-btn-outline ws-btn-sm">Inspect</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Recent Vulnerability Findings -->
+    <div class="ws-card" style="margin-bottom:0;">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3Z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+                    Recent Vulnerability Findings
+                </div>
+                <div class="ws-card-subtitle">Validated access control flaws</div>
+            </div>
+            <a href="vulnerabilities" class="ws-btn ws-btn-outline ws-btn-sm">View All</a>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Vulnerability</th>
+                        <th>Severity</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var v in State.VisibleVulnerabilities.Take(4))
+                    {
+                        <tr>
+                            <td>
+                                <div style="font-weight:600; font-size:0.82rem; color:#FFFFFF;">@v.VulnerabilityTitle</div>
+                                <div style="font-size:0.7rem; color:var(--ws-text-muted);">@v.ApplicationName · @v.CWEIdentifier</div>
+                            </td>
+                            <td>
+                                <span class="ws-badge @v.Severity.ToLowerInvariant()">@v.Severity</span>
+                            </td>
+                            <td>
+                                <span class="ws-badge pending">@v.VulnerabilityStatus</span>
+                            </td>
+                            <td class="actions">
+                                <a href="vulnerabilities/@v.VulnerabilityId" class="ws-btn ws-btn-outline ws-btn-sm">Details</a>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+@if (State.CurrentUser.AssignedRole == "SuperAdmin")
+{
+    <!-- Recent Audit Stream -->
+    <div class="ws-card">
+        <div class="ws-card-header">
+            <div>
+                <div class="ws-card-title">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+                    Recent Audit Activities
+                </div>
+                <div class="ws-card-subtitle">Immutable append-only audit trail</div>
+            </div>
+            <a href="audit-logs" class="ws-btn ws-btn-outline ws-btn-sm">Full Audit Trail</a>
+        </div>
+        <div class="ws-table-container">
+            <table class="ws-table">
+                <thead>
+                    <tr>
+                        <th>Timestamp</th>
+                        <th>User</th>
+                        <th>Action</th>
+                        <th>Module</th>
+                        <th>Description</th>
+                        <th>IP Address</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var log in State.VisibleAuditLogs.Take(5))
+                    {
+                        <tr>
+                            <td style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted);">@log.Timestamp.ToString("yyyy-MM-dd HH:mm:ss")</td>
+                            <td><strong style="color:#FFFFFF;">@log.UserName</strong></td>
+                            <td><span class="ws-badge pending">@log.Action</span></td>
+                            <td><span style="font-size:0.78rem; color:var(--ws-text-secondary);">@log.Module</span></td>
+                            <td style="font-size:0.8rem; color:var(--ws-text-primary);">@log.Description</td>
+                            <td style="font-family:monospace; font-size:0.75rem; color:var(--ws-text-muted);">@log.IPAddress</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+}
+
+}
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

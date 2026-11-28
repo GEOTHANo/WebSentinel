@@ -1,0 +1,75 @@
+@page "/retests"
+@inject WebSentinelStateService State
+@inject NavigationManager Nav
+@implements IDisposable
+
+<PageTitle>WebSentinel — Retesting History</PageTitle>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
+    <div>
+        <h1 style="font-size:1.4rem; font-weight:700; color:var(--ws-text-primary);">Verification & Retesting History</h1>
+    </div>
+</div>
+
+<!-- Retests Table -->
+<div class="ws-card">
+    <div class="ws-table-container">
+        <table class="ws-table">
+            <thead>
+                <tr>
+                    <th>Vulnerability</th>
+                    <th>Retest Result</th>
+                    <th>HTTP Status Code</th>
+                    <th>Response Summary</th>
+                    <th>Retested By</th>
+                    <th>Retest Date</th>
+                    <th>Auditor Remarks</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var ret in State.VisibleRetestHistory)
+                {
+                    <tr>
+                        <td style="max-width:240px;">
+                            <a href="vulnerabilities/@ret.VulnerabilityId" style="font-weight:600; font-size:0.82rem; color:var(--ws-text-primary); text-decoration:none;">
+                                @ret.VulnerabilityTitle
+                            </a>
+                        </td>
+                        <td>
+                            <span class="ws-badge @(ret.RetestResult == "Resolved" ? "resolved" : "critical")">
+                                @ret.RetestResult
+                            </span>
+                        </td>
+                        <td>
+                            <code style="font-family:monospace; font-weight:700;">@ret.HTTPStatusCode</code>
+                        </td>
+                        <td style="font-size:0.78rem; color:var(--ws-text-secondary); max-width:260px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">
+                            @ret.ResponseSummary
+                        </td>
+                        <td style="font-size:0.82rem;">
+                            @ret.RetestedByName
+                        </td>
+                        <td style="font-size:0.78rem; color:var(--ws-text-muted);">
+                            @ret.RetestDate.ToString("MMM dd, yyyy")
+                        </td>
+                        <td style="font-size:0.78rem; color:var(--ws-text-primary); max-width:260px;">
+                            @ret.Remarks
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

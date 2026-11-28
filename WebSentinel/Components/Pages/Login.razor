@@ -1,0 +1,182 @@
+@page "/login"
+@layout AuthLayout
+@inject NavigationManager Nav
+@inject WebSentinelStateService State
+
+<div class="ws-auth-card">
+    <div class="ws-auth-card-header">
+        <h1 class="ws-auth-card-title">Sign In</h1>
+    </div>
+
+    @if (!string.IsNullOrEmpty(errorMessage))
+    {
+        <div class="ws-auth-alert error">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/>
+            </svg>
+            <span>@errorMessage</span>
+        </div>
+    }
+
+    @if (!string.IsNullOrEmpty(infoMessage))
+    {
+        <div class="ws-auth-alert info">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" style="flex-shrink:0;">
+                <circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/>
+            </svg>
+            <span>@infoMessage</span>
+        </div>
+    }
+
+    <form @onsubmit="HandleLogin">
+        <div class="ws-form-group">
+            <label class="ws-label">Work Email or Username</label>
+            <div style="position:relative;">
+                <input type="text"
+                       class="ws-input"
+                       @bind="emailOrUsername"
+                       required
+                       placeholder="user@organization.com or username"
+                       autocomplete="username"
+                       style="padding-left:2.4rem;" />
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute; left:0.85rem; top:50%; transform:translateY(-50%); color:var(--ws-text-muted); pointer-events:none;">
+                    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="ws-form-group">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.35rem;">
+                <label class="ws-label" style="margin-bottom:0;">Password</label>
+                <a href="forgot-password" style="font-size:0.75rem; color:var(--ws-accent); text-decoration:none;">Forgot password?</a>
+            </div>
+            <div style="position:relative;">
+                <input type="@(showPassword ? "text" : "password")"
+                       class="ws-input"
+                       @bind="password"
+                       required
+                       placeholder="Enter your password"
+                       autocomplete="current-password"
+                       style="padding-left:2.4rem; padding-right:2.8rem;" />
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="position:absolute; left:0.85rem; top:50%; transform:translateY(-50%); color:var(--ws-text-muted); pointer-events:none;">
+                    <rect width="18" height="11" x="3" y="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>
+                </svg>
+                <button type="button" @onclick="() => showPassword = !showPassword" style="position:absolute; right:0.75rem; top:50%; transform:translateY(-50%); background:none; border:none; color:var(--ws-text-muted); cursor:pointer; font-size:0.75rem; font-weight:600; padding:0.2rem 0.4rem;">
+                    @(showPassword ? "Hide" : "Show")
+                </button>
+            </div>
+        </div>
+
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; font-size:0.8rem;">
+            <label style="display:flex; align-items:center; gap:0.45rem; color:var(--ws-text-secondary); cursor:pointer;">
+                <input type="checkbox" @bind="rememberMe" style="accent-color:var(--ws-accent); width:15px; height:15px;" />
+                <span>Remember this workstation</span>
+            </label>
+        </div>
+
+        <button type="submit" class="ws-btn ws-btn-primary" style="width:100%; padding:0.75rem; font-size:0.95rem; font-weight:700; letter-spacing:0.01em; display:flex; align-items:center; justify-content:center; gap:0.5rem;">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>
+            Sign In to WebSentinel
+        </button>
+    </form>
+
+    <div style="margin-top:1.75rem; padding-top:1.25rem; border-top:1px solid var(--ws-card-border); text-align:center;">
+        <span style="font-size:0.8rem; color:var(--ws-text-secondary);">Don't have an account?</span>
+        <a href="register" style="display:inline-flex; align-items:center; gap:0.3rem; margin-left:0.4rem; font-size:0.8rem; font-weight:700; color:var(--ws-accent); text-decoration:none;">
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
+            Register Account
+        </a>
+    </div>
+</div>
+
+@code {
+    private string emailOrUsername = "";
+    private string password = "";
+    private bool rememberMe = true;
+    private bool showPassword = false;
+    private string? errorMessage;
+    private string? infoMessage;
+
+    [SupplyParameterFromQuery]
+    private string? registered { get; set; }
+
+    protected override void OnInitialized()
+    {
+        if (registered == "1")
+        {
+            infoMessage = "Your registration request has been submitted successfully and is queued for SuperAdmin approval.";
+        }
+    }
+
+    private async Task HandleLogin()
+    {
+        errorMessage = null;
+        await State.Initialization;
+
+        if (string.IsNullOrWhiteSpace(emailOrUsername))
+        {
+            errorMessage = "Please enter your email or username.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(password))
+        {
+            errorMessage = "Please enter your password.";
+            return;
+        }
+
+        var matched = State.Users.FirstOrDefault(u =>
+            string.Equals(u.Email, emailOrUsername, StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(u.UserName, emailOrUsername, StringComparison.OrdinalIgnoreCase));
+
+        if (matched != null)
+        {
+            // Verify account status
+            if (matched.AccountStatus == "Pending Approval")
+            {
+                errorMessage = "Your registration is currently pending SuperAdmin approval. You will gain access once an administrator approves your account.";
+                return;
+            }
+
+            if (matched.AccountStatus == "Inactive" || matched.AccountStatus == "Rejected")
+            {
+                errorMessage = "This account is currently deactivated or rejected. Please contact your system administrator.";
+                return;
+            }
+
+            if (State.IsAccountLocked(matched))
+            {
+                errorMessage = matched.AccountStatus == "Locked"
+                    ? "This account is locked due to repeated failed sign-in attempts. Contact your system administrator."
+                    : "This account is temporarily locked. Please try again later.";
+                return;
+            }
+
+            if (string.IsNullOrEmpty(matched.PasswordHash))
+            {
+                State.RecordLoginFailure(matched, emailOrUsername);
+                errorMessage = "Invalid password. Please check your credentials.";
+                return;
+            }
+
+            var hasher = new Microsoft.AspNetCore.Identity.PasswordHasher<ApplicationUser>();
+            var verify = hasher.VerifyHashedPassword(matched, matched.PasswordHash, password);
+            if (verify == Microsoft.AspNetCore.Identity.PasswordVerificationResult.Failed)
+            {
+                State.RecordLoginFailure(matched, emailOrUsername);
+                errorMessage = "Invalid password. Please check your credentials.";
+                return;
+            }
+
+            // Successful login
+            State.RecordLoginSuccess(matched);
+            State.SignIn(matched);
+            Nav.NavigateTo("dashboard");
+        }
+        else
+        {
+            State.RecordLoginFailure(null, emailOrUsername);
+            errorMessage = "No authorized account found with this email or username.";
+        }
+    }
+}
